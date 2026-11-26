@@ -8,7 +8,7 @@ function formatCurrency(cents) {
 
 async function fetchFlairData() {
     try {
-        const response = await fetch("https://api.npoint.io/f0e8a798437fd6d7bae1");
+        const response = await fetch("https://codymkw.github.io/site-chat-stuff/shop-data.json");
         const data = await response.json();
         if (data.flairs) {
             data.flairs.forEach(f => {
