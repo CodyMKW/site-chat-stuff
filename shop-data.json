@@ -1,10 +1,10 @@
 {
   "events": [
     {
-      "end": "2026-05-22 00:00",
-      "name": "Chattable Back Celebration x6 Money Event",
-      "start": "2026-05-19 20:00",
-      "pointsPerMinute": 600
+      "end": "2026-11-26 23:59",
+      "name": "Thanksgiving Celebration x4 Money Event",
+      "start": "2026-11-26 06:00",
+      "pointsPerMinute": 400
     }
   ],
   "flairs": [
