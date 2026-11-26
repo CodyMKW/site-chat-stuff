@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat Shop Manager</title>
+<meta name="description" content="Preview, price and edit the flairs, events and promo codes for the CodyMKW chat shop.">
+<style>
+:root{
+  --bg:#f3f6f1; --panel:#ffffff; --panel2:#eef2ec; --ink:#1b241b; --muted:#667466; --line:#dbe3d8;
+  --accent:#00c900; --accent-ink:#052b05; --accent-soft:#d9f8d9; --danger:#c62828; --warn:#a16300; --warn-bg:#fff3d6;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05);
+}
+:root[data-theme="dark"]{
+  --bg:#0f1410; --panel:#182019; --panel2:#111812; --ink:#e7efe6; --muted:#93a593; --line:#2a362b;
+  --accent:#00d400; --accent-ink:#031a03; --accent-soft:#12361a; --danger:#ff6b6b; --warn:#ffcc66; --warn-bg:#352a0e;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+code,.mono,textarea.css{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:18px}
+.spacer{flex:1}
+.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.pill.dirty{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.pill.ok{background:var(--accent-soft);color:var(--ink);border-color:transparent}
+.btn{border:1px solid var(--line);background:var(--panel);padding:7px 13px;border-radius:9px;font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.danger{color:var(--danger)}
+.btn.sm{padding:4px 9px;font-size:13px;border-radius:7px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icon-btn{width:34px;height:34px;padding:0;display:grid;place-items:center}
+
+/* tabs */
+.tabs{display:flex;gap:4px;margin:18px 0 14px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:9px 14px;font-weight:700;color:var(--muted);white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .n{font-weight:600;font-size:12px;background:var(--panel2);border-radius:999px;padding:1px 7px;margin-left:5px}
+
+/* banners */
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--warn-bg);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:10px 14px;margin:14px 0}
+.banner .grow{flex:1;min-width:220px}
+
+/* toolbar */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar input[type=search],.toolbar select{padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.toolbar input[type=search]{flex:1;min-width:180px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:7px 12px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+/* shop */
+.cat h3{margin:22px 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.cat h3 .n{font-size:12px;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.cbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ctitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ctitle strong{font-size:15px}
+.ctitle code{font-size:11.5px;color:var(--muted);background:var(--panel2);padding:1px 6px;border-radius:5px}
+.desc{margin:0;color:var(--muted);font-size:13px}
+.price-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.money{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding-left:8px}
+.money span{color:var(--muted);font-weight:700}
+.money input{width:92px;border:0;background:none;padding:6px 8px 6px 3px;outline:none;font-weight:700}
+.money:focus-within{border-color:var(--accent)}
+.final{font-size:13px;color:var(--muted)}
+.final b{color:var(--ink)}
+.tariff{color:var(--warn);font-weight:600}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.good{background:var(--accent-soft);color:var(--ink)}
+.chip.gray{background:var(--panel2);color:var(--muted)}
+.chip.bad{background:rgba(198,40,40,.14);color:var(--danger)}
+.empty{text-align:center;color:var(--muted);padding:50px 10px}
+
+/* chat preview wrappers (inner element is themed by the scoped copy of your CSS) */
+.pvw{border-bottom:1px solid var(--line)}
+.pv{padding:10px 8px;background:var(--primary-bg,#1a1a1a);overflow:hidden}
+.pv .allMessages{margin:0 auto}
+.pv .ts{color:#9c9c9c;font-size:9pt;font-style:italic;margin-left:4px}
+.pv .senderInfo{margin-bottom:2px}
+
+/* panels / forms */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px}
+.row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);font-weight:400;font-size:14px;min-width:0}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.field small{font-weight:400;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:12px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+
+/* dialogs */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:0;width:min(760px,94vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,12,5,.55)}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.dlg-h h2{margin:0;font-size:17px}
+.dlg-b{padding:16px 18px;display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:calc(92vh - 130px)}
+.dlg-f{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panel)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:620px){.two{grid-template-columns:1fr}}
+.msg{font-size:13px;border-radius:8px;padding:8px 11px}
+.msg.warn{background:var(--warn-bg);color:var(--warn)}
+.msg.bad{background:rgba(198,40,40,.12);color:var(--danger)}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel2)}
+summary{cursor:pointer;font-weight:700}
+textarea.css{width:100%;min-height:120px;font-size:12.5px;line-height:1.45;tab-size:2;resize:vertical;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink)}
+.editor textarea.css{min-height:520px}
+.split{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.filelist{display:flex;flex-direction:column;gap:8px}
+.filerow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.filerow .nm{flex:1;font-weight:700}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:100;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.hidden{display:none!important}
+footer{color:var(--muted);font-size:12.5px;text-align:center;padding:30px 0 50px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="logo">🛍️</span> Chat Shop Manager</div>
+    <span id="status" class="pill">Loading…</span>
+    <span class="spacer"></span>
+    <button class="btn" id="openBtn">Open / import…</button>
+    <button class="btn primary" id="dlBtn">Download files</button>
+    <button class="btn icon-btn" id="themeBtn" title="Toggle manager light/dark" aria-label="Toggle manager theme">🌓</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="draftBanner" class="banner hidden">
+    <div class="grow"><b>Unsaved draft found.</b> You had edits in progress the last time you used this page in this browser.</div>
+    <button class="btn sm primary" id="draftRestore">Restore draft</button>
+    <button class="btn sm" id="draftDiscard">Discard</button>
+  </div>
+
+  <section id="welcome" class="panel hidden" style="margin-top:20px">
+    <h2 style="margin-top:0">Load your chat shop files</h2>
+    <p class="hint" id="welcomeMsg">The manager couldn't read the files next to it (this happens when index.html is opened straight from disk). Open them manually instead:</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn primary" data-open-files>Open files…</button>
+      <button class="btn" data-open-npoint>Load live data from npoint</button>
+    </div>
+    <p class="hint" style="margin-top:12px">Select <code>shop-data.json</code>, <code>chattable.css</code> and <code>chattablelight.css</code> together. Or host this folder (GitHub Pages) and it loads them automatically.</p>
+  </section>
+
+  <div id="app" class="hidden">
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="shop">Shop <span class="n" id="nFlairs"></span></button>
+      <button class="tab" role="tab" data-tab="events">Events <span class="n" id="nEvents"></span></button>
+      <button class="tab" role="tab" data-tab="promos">Promo codes <span class="n" id="nPromos"></span></button>
+      <button class="tab" role="tab" data-tab="styles">Styles (CSS)</button>
+    </nav>
+
+    <section id="tab-shop">
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="Search flairs…" aria-label="Search flairs">
+        <select id="catSel" aria-label="Filter by category"></select>
+        <div class="seg" id="pvSeg" role="group" aria-label="Chat preview theme">
+          <button data-pv="dark" aria-pressed="true">Dark chat</button>
+          <button data-pv="light" aria-pressed="false">Light chat</button>
+        </div>
+        <button class="btn" id="bulkBtn">Bulk price…</button>
+        <button class="btn primary" id="addFlair">+ Add flair</button>
+      </div>
+      <div id="shopList"></div>
+    </section>
+
+    <section id="tab-events" class="hidden">
+      <p class="hint">Events change how much money everyone earns every 3 minutes while the event is running. Amounts are what a user gets per 3 minutes (the file calls it <code>pointsPerMinute</code>; it's stored in cents, so 600 = $6.00).</p>
+      <div style="margin-bottom:12px"><button class="btn primary" id="addEvent">+ Add event</button></div>
+      <div id="eventList" class="list"></div>
+    </section>
+
+    <section id="tab-promos" class="hidden">
+      <p class="hint">Codes are case-sensitive — they're matched exactly as typed here. Expired codes stay in the file until you delete them.</p>
+      <div style="margin-bottom:12px"><button class="btn primary" id="addPromo">+ Add promo code</button></div>
+      <div id="promoList" class="list"></div>
+    </section>
+
+    <section id="tab-styles" class="hidden">
+      <p class="hint">These are the two stylesheets the chat iframe loads. Edits preview live below and in the Shop tab; download them from the <b>Download files</b> button.</p>
+      <div class="split">
+        <div class="editor panel">
+          <div class="toolbar" style="margin-bottom:10px">
+            <div class="seg" id="edSeg"><button data-ed="dark" aria-pressed="true">chattable.css (dark)</button><button data-ed="light" aria-pressed="false">chattablelight.css (light)</button></div>
+          </div>
+          <textarea id="cssEd" class="css" spellcheck="false" aria-label="CSS editor"></textarea>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="panel">
+            <label class="field">Preview flair<select id="stylePick"></select></label>
+            <div id="stylePv" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+          </div>
+          <div class="panel">
+            <b>Stylesheet coverage</b>
+            <div id="coverage" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>Edits stay in your browser until you download the files and commit them to the repo.</footer>
+
+<!-- Flair editor -->
+<dialog id="flairDlg"><form method="dialog" id="flairForm" novalidate>
+  <div class="dlg-h"><h2 id="fdTitle">Edit flair</h2><button type="button" class="btn sm" data-close>✕</button></div>
+  <div class="dlg-b">
+    <div class="two">
+      <div><div class="hint" style="margin:0 0 4px">Dark chat</div><div id="fdPvD"></div></div>
+      <div><div class="hint" style="margin:0 0 4px">Light chat</div><div id="fdPvL"></div></div>
+    </div>
+    <div class="two">
+      <label class="field">Display name<input id="fName" placeholder="Fire Badge"></label>
+      <label class="field">Value (CSS class)<input id="fValue" class="mono" placeholder="firebadge" autocapitalize="off" spellcheck="false"></label>
+    </div>
+    <div class="two">
+      <label class="field">Category<input id="fCat" list="catList" placeholder="Badges"><datalist id="catList"></datalist></label>
+      <label class="field">Base price ($)<input id="fCost" type="number" min="0" step="0.01" placeholder="5.99"></label>
+    </div>
+    <label class="field">Description<input id="fDesc" placeholder="Adds a bouncing 🔥 after your username"></label>
+    <div class="row">
+      <label class="field">Tariff<select id="fTType"><option value="">None</option><option value="percent">Percent (%)</option><option value="flat">Flat ($)</option></select></label>
+      <label class="field" id="fTAmtWrap">Tariff amount<input id="fTAmt" type="number" min="0" step="any"></label>
+    </div>
+    <label class="field" id="fTTipWrap">Tariff tooltip<input id="fTTip" placeholder="Leave empty to use the default Princess Peach message"></label>
+    <div class="final" id="fFinal"></div>
+    <div id="fMsgs" style="display:flex;flex-direction:column;gap:8px"></div>
+
+    <details id="cssBuilder">
+      <summary>CSS helper — add styling for this flair</summary>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+        <div class="two">
+          <label class="field">What kind of flair?
+            <select id="cbType">
+              <option value="color">Name color</option>
+              <option value="badgeImg">Badge (image)</option>
+              <option value="badgeEmoji">Badge (emoji)</option>
+              <option value="bgColor">Message background (color)</option>
+              <option value="bgImg">Message background (image)</option>
+              <option value="custom">Custom CSS</option>
+            </select></label>
+          <div id="cbFields" class="two"></div>
+        </div>
+        <label class="field">Generated CSS (editable)<textarea id="cbOut" class="css"></textarea></label>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+          <label><input type="checkbox" id="cbDark" checked> chattable.css</label>
+          <label><input type="checkbox" id="cbLight" checked> chattablelight.css</label>
+          <button type="button" class="btn sm primary" id="cbApply">Append to stylesheet(s)</button>
+        </div>
+      </div>
+    </details>
+  </div>
+  <div class="dlg-f">
+    <button type="button" class="btn danger" id="fDelete">Delete</button>
+    <span class="spacer"></span>
+    <button type="button" class="btn" data-close>Cancel</button>
+    <button type="submit" class="btn primary" id="fSave">Save flair</button>
+  </div>
+</form></dialog>
+
+<!-- Bulk price -->
+<dialog id="bulkDlg" style="width:min(520px,94vw)"><form method="dialog" id="bulkForm">
+  <div class="dlg-h"><h2>Bulk price change</h2><button type="button" class="btn sm" data-close>✕</button></div>
+  <div class="dlg-b">
+    <label class="field">Apply to<select id="bkCat"></select></label>
+    <div class="two">
+      <label class="field">Change<select id="bkMode"><option value="pct">By percent (%)</option><option value="add">Add / subtract ($)</option><option value="set">Set exact price ($)</option></select></label>
+      <label class="field">Amount<input id="bkAmt" type="number" step="any" value="10"></label>
+    </div>
+    <div class="msg warn" id="bkInfo"></div>
+  </div>
+  <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn primary">Apply</button></div>
+</form></dialog>
+
+<!-- Download -->
+<dialog id="dlDlg" style="width:min(560px,94vw)">
+  <div class="dlg-h"><h2>Download files</h2><button type="button" class="btn sm" data-close>✕</button></div>
+  <div class="dlg-b">
+    <p class="hint" style="margin:0">Replace these in the repo with the downloaded versions, then commit. <code>chatstuff.js</code> isn't edited by this page.</p>
+    <div class="filelist" id="dlList"></div>
+  </div>
+  <div class="dlg-f"><button type="button" class="btn" data-close>Close</button><button type="button" class="btn primary" id="dlZip">Download all as .zip</button></div>
+</dialog>
+
+<!-- Open / import -->
+<dialog id="openDlg" style="width:min(520px,94vw)">
+  <div class="dlg-h"><h2>Open / import</h2><button type="button" class="btn sm" data-close>✕</button></div>
+  <div class="dlg-b">
+    <p class="hint" style="margin:0">Opening replaces what's currently loaded (unsaved edits to those files are lost).</p>
+    <button class="btn" data-open-files>Open files from my computer…</button>
+    <button class="btn" data-open-npoint>Import live shop data from npoint</button>
+    <button class="btn" id="reloadRepo">Reload files from the repo / site</button>
+  </div>
+</dialog>
+
+<input type="file" id="fileIn" accept=".json,.css" multiple class="hidden">
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ───────── helpers ───────── */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = c => "$" + ((Number(c) || 0) / 100).toFixed(2);          // same as formatCurrency() in chatstuff.js
+const toCents = v => Math.round(parseFloat(v) * 100);
+const dollars = c => ((Number(c) || 0) / 100).toFixed(2);
+const NPOINT = "https://api.npoint.io/f0e8a798437fd6d7bae1";
+const FILES = { json: "shop-data.json", dark: "chattable.css", light: "chattablelight.css" };
+
+function finalCost(f) {                                                  // same math as the shop in chatstuff.js
+  let c = Number(f.cost) || 0;
+  const t = f.tariff;
+  if (t) {
+    const a = Number(t.amount) || 0;
+    if (t.type === "percent") c += Math.ceil(c * (a / 100));
+    else if (t.type === "flat") c += a;
+  }
+  return c;
+}
+const ser = d => JSON.stringify(d, null, 2) + "\n";
+let toastT;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600);
+}
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const lsDel = k => { try { localStorage.removeItem(k); } catch {} };
+const rxEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const hasClass = (css, v) => !!v && new RegExp("\\." + rxEsc(v) + "(?![\\w-])").test(css);
+
+/* ───────── state ───────── */
+const S = {
+  data: null, dark: "", light: "",
+  orig: { json: "", dark: "", light: "" },
+  pv: "dark", ed: "dark", tab: "shop", q: "", cat: "",
+  editIdx: -2,
+};
+const dirtyMap = () => ({
+  json: S.data ? ser(S.data) !== S.orig.json : false,
+  dark: S.dark !== S.orig.dark,
+  light: S.light !== S.orig.light,
+});
+
+/* ───────── scoped preview CSS ─────────
+   Your chat stylesheets style body/:root/#ids, so we re-write them under a wrapper class
+   (.pv-dark / .pv-light) and rename keyframes so the two themes can't clash on this page. */
+function splitTop(sel) {
+  const out = []; let depth = 0, q = null, cur = "";
+  for (const ch of sel) {
+    if (q) { cur += ch; if (ch === q) q = null; continue; }
+    if (ch === '"' || ch === "'") { q = ch; cur += ch; continue; }
+    if (ch === "(" || ch === "[") depth++;
+    if (ch === ")" || ch === "]") depth--;
+    if (ch === "," && depth === 0) { out.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map(s => s.trim()).filter(Boolean);
+}
+function scopeCss(text, scope, sfx) {
+  let sheet;
+  try { sheet = new CSSStyleSheet(); sheet.replaceSync(text); } catch { return ""; }
+  const names = new Set();
+  for (const r of sheet.cssRules) if (r instanceof CSSKeyframesRule) names.add(r.name);
+  const fixAnim = css => css.replace(/(animation(?:-name)?\s*:\s*)([^;]+)/g,
+    (m, p, v) => p + v.replace(/[A-Za-z_][\w-]*/g, t => names.has(t) ? t + sfx : t));
+  let out = "";
+  for (const r of sheet.cssRules) {
+    if (r instanceof CSSStyleRule) {
+      const sels = splitTop(r.selectorText).map(s =>
+        /^(:root|html|body)(?![\w-])/.test(s) ? s.replace(/^(:root|html|body)/, scope) : scope + " " + s);
+      out += sels.join(",") + "{" + fixAnim(r.style.cssText) + "}\n";
+    } else if (r instanceof CSSKeyframesRule) {
+      out += "@keyframes " + r.name + sfx + "{" +
+        [...r.cssRules].map(k => k.keyText + "{" + k.style.cssText + "}").join("") + "}\n";
+    }
+  }
+  return out;
+}
+const styleEls = { dark: document.createElement("style"), light: document.createElement("style") };
+document.head.append(styleEls.dark, styleEls.light);
+function rescope() {
+  styleEls.dark.textContent = scopeCss(S.dark, ".pv-dark", "-pvd");
+  styleEls.light.textContent = scopeCss(S.light, ".pv-light", "-pvl");
+}
+function previewHTML(value, theme, text) {
+  return `<div class="pv pv-${theme}"><div class="allMessages recieved"><div class="senderInfo"><span class="${esc(value)}">CodyFan</span><span class="ts">4:20 PM</span></div><div class="msgBody">${esc(text || "Just picked up this flair!")}</div></div></div>`;
+}
+
+/* ───────── load / save ───────── */
+function setLoaded(parts, label) {
+  if (parts.json !== undefined) {
+    const d = parts.json;
+    if (!d || typeof d !== "object" || !Array.isArray(d.flairs)) throw new Error("That JSON doesn't have a \"flairs\" list.");
+    d.events = d.events || []; d.promoCodes = d.promoCodes || {};
+    S.data = d; S.orig.json = ser(d);
+  }
+  if (parts.dark !== undefined) { S.dark = parts.dark; S.orig.dark = parts.dark; }
+  if (parts.light !== undefined) { S.light = parts.light; S.orig.light = parts.light; }
+  S.source = label || S.source;
+  rescope();
+  if (S.data) showApp();
+}
+async function loadFromRepo() {
+  try {
+    const get = u => fetch(u, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(u + " → " + r.status); return r.text(); });
+    const [j, d, l] = await Promise.all([get(FILES.json), get(FILES.dark), get(FILES.light)]);
+    setLoaded({ json: JSON.parse(j), dark: d, light: l }, "repo files");
+    return true;
+  } catch (e) {
+    $("#welcome").classList.remove("hidden"); $("#app").classList.add("hidden");
+    return false;
+  }
+}
+async function openFiles(fileList) {
+  const parts = {};
+  for (const f of fileList) {
+    const text = await f.text(); const n = f.name.toLowerCase();
+    try {
+      if (n.endsWith(".json")) parts.json = JSON.parse(text);
+      else if (n.endsWith(".css")) parts[n.includes("light") ? "light" : "dark"] = text;
+    } catch (e) { toast("Couldn't read " + f.name + ": " + e.message); return; }
+  }
+  if (!Object.keys(parts).length) return toast("Pick .json and/or .css files.");
+  try { setLoaded(parts, "your files"); } catch (e) { return toast(e.message); }
+  if (!S.data) { toast("Now add shop-data.json too."); return; }
+  toast("Files loaded."); closeAll(); renderAll();
+}
+async function importNpoint() {
+  try {
+    const r = await fetch(NPOINT, { cache: "no-store" });
+    setLoaded({ json: await r.json() }, "live npoint data");
+    toast("Imported live data from npoint."); closeAll(); renderAll();
+  } catch (e) { toast("npoint import failed: " + e.message); }
+}
+function showApp() {
+  $("#welcome").classList.add("hidden"); $("#app").classList.remove("hidden");
+}
+
+/* draft autosave (browser only) */
+let draftT;
+function touch() {
+  renderStatus();
+  clearTimeout(draftT);
+  draftT = setTimeout(() => {
+    const d = dirtyMap();
+    if (d.json || d.dark || d.light) lsSet("csm-draft", JSON.stringify({ data: S.data, dark: S.dark, light: S.light }));
+    else lsDel("csm-draft");
+  }, 400);
+}
+function checkDraft() {
+  const raw = lsGet("csm-draft"); if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    if (ser(d.data) === S.orig.json && d.dark === S.orig.dark && d.light === S.orig.light) { lsDel("csm-draft"); return; }
+    $("#draftBanner").classList.remove("hidden");
+    $("#draftRestore").onclick = () => { S.data = d.data; S.dark = d.dark; S.light = d.light; rescope(); showApp(); $("#draftBanner").classList.add("hidden"); renderAll(); touch(); toast("Draft restored."); };
+    $("#draftDiscard").onclick = () => { lsDel("csm-draft"); $("#draftBanner").classList.add("hidden"); };
+  } catch { lsDel("csm-draft"); }
+}
+
+/* ───────── status ───────── */
+function renderStatus() {
+  const d = dirtyMap(), n = Object.values(d).filter(Boolean).length, el = $("#status");
+  if (!S.data) { el.textContent = "No files loaded"; el.className = "pill"; return; }
+  el.className = "pill " + (n ? "dirty" : "ok");
+  el.textContent = n ? `${n} file${n > 1 ? "s" : ""} changed — download to keep` : `Loaded from ${S.source} · no changes`;
+  $("#nFlairs").textContent = S.data.flairs.length;
+  $("#nEvents").textContent = S.data.events.length;
+  $("#nPromos").textContent = Object.keys(S.data.promoCodes).length;
+}
+
+/* ───────── tabs ───────── */
+function setTab(t) {
+  S.tab = t;
+  $$(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+  ["shop", "events", "promos", "styles"].forEach(x => $("#tab-" + x).classList.toggle("hidden", x !== t));
+  renderTab();
+}
+function renderAll() { renderStatus(); fillCatSelect(); renderTab(); }
+function renderTab() {
+  if (!S.data) return;
+  ({ shop: renderShop, events: renderEvents, promos: renderPromos, styles: renderStyles })[S.tab]();
+}
+const categories = () => [...new Set(S.data.flairs.map(f => f.category || "Other"))];
+function fillCatSelect() {
+  const cats = categories();
+  $("#catSel").innerHTML = `<option value="">All categories</option>` + cats.map(c => `<option ${c === S.cat ? "selected" : ""}>${esc(c)}</option>`).join("");
+  $("#catList").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+  $("#bkCat").innerHTML = `<option value="">Every flair</option>` + cats.map(c => `<option>${esc(c)}</option>`).join("");
+}
+
+/* ───────── shop ───────── */
+function renderShop() {
+  const q = S.q.trim().toLowerCase();
+  const list = S.data.flairs.map((f, i) => ({ f, i })).filter(({ f }) =>
+    (!S.cat || (f.category || "Other") === S.cat) &&
+    (!q || [f.displayName, f.value, f.description, f.category].some(x => String(x || "").toLowerCase().includes(q))));
+  if (!list.length) { $("#shopList").innerHTML = `<div class="empty">No flairs match.</div>`; return; }
+  const groups = new Map();
+  list.forEach(x => { const c = x.f.category || "Other"; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(x); });
+  const cssOf = S.pv === "dark" ? S.dark : S.light;
+  $("#shopList").innerHTML = [...groups].map(([cat, items]) => `
+    <div class="cat"><h3>${esc(cat)} <span class="n">${items.length}</span></h3><div class="grid">
+    ${items.map(({ f, i }) => {
+      const fin = finalCost(f), t = f.tariff;
+      const missing = !hasClass(S.dark, f.value) || !hasClass(S.light, f.value);
+      return `<article class="card" data-i="${i}">
+        <div class="pvw">${previewHTML(f.value, S.pv, f.description)}</div>
+        <div class="cbody">
+          <div class="ctitle"><strong>${esc(f.displayName || f.value)}</strong><code>${esc(f.value)}</code></div>
+          <p class="desc">${esc(f.description || "")}</p>
+          <div class="price-row">
+            <label class="money" title="Base price"><span>$</span><input type="number" min="0" step="0.01" value="${dollars(f.cost)}" data-act="price" aria-label="Base price for ${esc(f.displayName || f.value)}"></label>
+            <span class="final">${t ? `<span class="tariff" title="${esc(t.tooltip || "")}">${t.type === "percent" ? "+" + esc(t.amount) + "%" : "+" + money(t.amount)} tariff</span> → <b>${money(fin)}</b>` : `shop price <b>${money(fin)}</b>`}</span>
+          </div>
+          ${missing ? `<div><span class="chip warn" title="No .${esc(f.value)} rule in ${!hasClass(S.dark, f.value) ? "chattable.css" : "chattablelight.css"}">⚠ missing CSS</span></div>` : ""}
+          <div class="actions">
+            <button class="btn sm primary" data-act="edit">Edit</button>
+            <button class="btn sm" data-act="up" title="Move up within category">↑</button>
+            <button class="btn sm" data-act="down" title="Move down within category">↓</button>
+            <button class="btn sm" data-act="dup">Duplicate</button>
+            <button class="btn sm danger" data-act="del">Delete</button>
+          </div>
+        </div></article>`;
+    }).join("")}</div></div>`).join("");
+}
+function moveFlair(i, dir) {
+  const a = S.data.flairs, cat = a[i].category || "Other";
+  let j = i + dir;
+  while (j >= 0 && j < a.length && (a[j].category || "Other") !== cat) j += dir;
+  if (j < 0 || j >= a.length) return toast("Already at the " + (dir < 0 ? "top" : "bottom") + " of its category.");
+  [a[i], a[j]] = [a[j], a[i]];
+  touch(); renderShop();
+}
+$("#shopList").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b || b.tagName === "INPUT") return;
+  const i = +b.closest(".card").dataset.i, f = S.data.flairs[i];
+  switch (b.dataset.act) {
+    case "edit": openFlair(i); break;
+    case "up": moveFlair(i, -1); break;
+    case "down": moveFlair(i, 1); break;
+    case "dup": {
+      let v = f.value + "copy"; while (S.data.flairs.some(x => x.value === v)) v += "x";
+      const c = JSON.parse(JSON.stringify(f)); c.value = v; c.displayName = (f.displayName || f.value) + " (copy)";
+      S.data.flairs.splice(i + 1, 0, c); touch(); renderShop(); renderStatus(); toast("Duplicated — edit the copy's value & CSS."); break;
+    }
+    case "del":
+      if (confirm(`Delete "${f.displayName || f.value}"?\n\nUsers who already bought it keep the ID in their save data but it will no longer appear in the shop.`)) {
+        S.data.flairs.splice(i, 1); touch(); fillCatSelect(); renderShop(); renderStatus();
+      }
+  }
+});
+$("#shopList").addEventListener("change", e => {
+  if (e.target.dataset.act !== "price") return;
+  const i = +e.target.closest(".card").dataset.i, c = toCents(e.target.value);
+  if (!(c >= 0)) { toast("Enter a price of $0.00 or more."); return renderShop(); }
+  S.data.flairs[i].cost = c; touch(); renderShop();
+});
+$("#q").addEventListener("input", e => { S.q = e.target.value; renderShop(); });
+$("#catSel").addEventListener("change", e => { S.cat = e.target.value; renderShop(); });
+$("#pvSeg").addEventListener("click", e => {
+  const b = e.target.closest("[data-pv]"); if (!b) return;
+  S.pv = b.dataset.pv; $$("#pvSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderShop();
+});
+
+/* ───────── flair editor ───────── */
+const fd = $("#flairDlg");
+function openFlair(i) {
+  S.editIdx = i;
+  const f = i >= 0 ? S.data.flairs[i] : { cost: 499, value: "", category: S.cat || categories()[0] || "Badges", displayName: "", description: "" };
+  $("#fdTitle").textContent = i >= 0 ? "Edit flair" : "Add flair";
+  $("#fDelete").classList.toggle("hidden", i < 0);
+  $("#fName").value = f.displayName || ""; $("#fValue").value = f.value || "";
+  $("#fCat").value = f.category || ""; $("#fCost").value = dollars(f.cost);
+  $("#fDesc").value = f.description || "";
+  const t = f.tariff || {};
+  $("#fTType").value = t.type || "";
+  $("#fTAmt").value = t.type === "flat" ? dollars(t.amount) : (t.amount ?? "");
+  $("#fTTip").value = t.tooltip || "";
+  $("#cssBuilder").open = i < 0;
+  cbRender(); fdUpdate();
+  fd.showModal();
+}
+function readFlairForm() {
+  const f = { cost: toCents($("#fCost").value), value: $("#fValue").value.trim(), category: $("#fCat").value.trim() || "Other", displayName: $("#fName").value.trim(), description: $("#fDesc").value.trim() };
+  const tt = $("#fTType").value;
+  if (tt) {
+    const raw = parseFloat($("#fTAmt").value);
+    f.tariff = { type: tt, amount: tt === "flat" ? Math.round(raw * 100) : raw };
+    if ($("#fTTip").value.trim()) f.tariff.tooltip = $("#fTTip").value.trim();
+  }
+  return f;
+}
+function fdValidate(f) {
+  const errs = [], warns = [], orig = S.editIdx >= 0 ? S.data.flairs[S.editIdx] : null;
+  if (!f.value) errs.push("Value is required.");
+  else if (!/^[A-Za-z][\w-]*$/.test(f.value)) errs.push("Value must start with a letter and use only letters, numbers, - or _ (it becomes a CSS class).");
+  else if (S.data.flairs.some((x, i) => x.value === f.value && i !== S.editIdx)) errs.push(`Another flair already uses the value "${f.value}".`);
+  if (!(f.cost >= 0)) errs.push("Base price must be $0.00 or more.");
+  if (f.tariff && !(f.tariff.amount >= 0)) errs.push("Tariff amount must be a number.");
+  if (orig && f.value && orig.value !== f.value) warns.push(`Changing the value from "${orig.value}" means anyone who already bought it will lose it (purchases are stored by value). Also rename the CSS class.`);
+  if (f.value && !errs.length) {
+    if (!hasClass(S.dark, f.value)) warns.push("chattable.css (dark) has no rule for ." + f.value + " — use the CSS helper below.");
+    if (!hasClass(S.light, f.value)) warns.push("chattablelight.css has no rule for ." + f.value + ".");
+  }
+  return { errs, warns };
+}
+function fdUpdate() {
+  const f = readFlairForm();
+  $("#fdPvD").innerHTML = previewHTML(f.value, "dark", f.description);
+  $("#fdPvL").innerHTML = previewHTML(f.value, "light", f.description);
+  const tt = $("#fTType").value;
+  $("#fTAmtWrap").classList.toggle("hidden", !tt); $("#fTTipWrap").classList.toggle("hidden", !tt);
+  $("#fTAmtWrap").firstChild.textContent = tt === "flat" ? "Tariff amount ($)" : "Tariff amount (%)";
+  $("#fFinal").innerHTML = f.cost >= 0 ? (f.tariff && f.tariff.amount >= 0 ? `Base <b>${money(f.cost)}</b> → shop price <b>${money(finalCost(f))}</b>` : `Shop price <b>${money(f.cost)}</b>`) : "";
+  const { errs, warns } = fdValidate(f);
+  $("#fMsgs").innerHTML = errs.map(m => `<div class="msg bad">${esc(m)}</div>`).join("") + warns.map(m => `<div class="msg warn">${esc(m)}</div>`).join("");
+}
+$("#flairForm").addEventListener("input", e => { if (!e.target.closest("#cssBuilder")) fdUpdate(); });
+$("#fTType").addEventListener("change", fdUpdate);
+$("#flairForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = readFlairForm(), { errs } = fdValidate(f);
+  if (errs.length) return;
+  if (S.editIdx >= 0) S.data.flairs[S.editIdx] = { ...S.data.flairs[S.editIdx], ...f, ...(f.tariff ? {} : { tariff: undefined }) };
+  else {
+    // new flairs go at the end of their category (or the end of the list for a new category)
+    let at = -1; S.data.flairs.forEach((x, i) => { if ((x.category || "Other") === f.category) at = i; });
+    S.data.flairs.splice(at >= 0 ? at + 1 : S.data.flairs.length, 0, f);
+  }
+  S.data.flairs.forEach(x => { if (x.tariff === undefined) delete x.tariff; });
+  fd.close(); touch(); fillCatSelect(); renderShop(); renderStatus(); toast("Flair saved.");
+});
+$("#fDelete").onclick = () => {
+  const f = S.data.flairs[S.editIdx];
+  if (!confirm(`Delete "${f.displayName || f.value}"?`)) return;
+  S.data.flairs.splice(S.editIdx, 1); fd.close(); touch(); fillCatSelect(); renderShop(); renderStatus();
+};
+
+/* CSS helper inside the flair editor */
+const CB = {
+  color: [["Color", "color", "#33aaff"]],
+  badgeImg: [["Image URL", "text", "https://files.catbox.moe/…"], ["Size (pt)", "number", "20"]],
+  badgeEmoji: [["Emoji", "text", "🎉"], ["Animation", "select", "none|bounce|spin"]],
+  bgColor: [["Background", "color", "#ff8800"], ["Text color", "color", "#000000"]],
+  bgImg: [["Image URL", "text", "https://files.catbox.moe/…"], ["Tile size (px)", "number", "500"]],
+  custom: [],
+};
+function cbRender() {
+  const t = $("#cbType").value;
+  $("#cbFields").innerHTML = CB[t].map(([l, type, def], k) => type === "select"
+    ? `<label class="field">${l}<select data-k="${k}">${def.split("|").map(o => `<option>${o}</option>`).join("")}</select></label>`
+    : `<label class="field">${l}<input data-k="${k}" type="${type}" value="${esc(def)}"></label>`).join("");
+  cbGen();
+}
+function cbGen() {
+  const v = $("#fValue").value.trim() || "myflair", t = $("#cbType").value;
+  const g = k => { const el = $(`#cbFields [data-k="${k}"]`); return el ? el.value : ""; };
+  const out = {
+    color: () => `.${v} {\n  color: ${g(0)};\n}\n`,
+    badgeImg: () => `.${v}:after {\n  content: " ";\n  display: inline-block;\n  height: ${g(1) || 20}pt;\n  width: ${g(1) || 20}pt;\n  background-image: url(${g(0)});\n  background-size: 100% auto;\n  background-repeat: no-repeat;\n  margin-left: 3px;\n}\n`,
+    badgeEmoji: () => `.${v}:after {\n  content: '${g(0)}';\n  display: inline-block;\n${g(1) && g(1) !== "none" ? `  animation: ${g(1)} ${g(1) === "spin" ? "2s linear" : "1s"} infinite;\n` : ""}  margin-left: 3px;\n}\n`,
+    bgColor: () => `.allMessages:has(.${v}) {\n  background-color: ${g(0)};\n  color: ${g(1)};\n}\n`,
+    bgImg: () => `.allMessages:has(.${v}) {\n  background-color: unset;\n  background-image: url(${g(0)});\n  background-size: ${g(1) || 500}px ${g(1) || 500}px;\n  background-repeat: repeat;\n  color: #e0e0e0;\n  font-family: Times, Serif;\n  font-size: 15px;\n  box-shadow: 1px 1px 2px #000;\n}\n`,
+    custom: () => `.${v} {\n  /* your styles */\n}\n`,
+  }[t]();
+  $("#cbOut").value = out;
+}
+$("#cbType").addEventListener("change", cbRender);
+$("#cbFields").addEventListener("input", cbGen);
+$("#fValue").addEventListener("input", cbGen);
+$("#cbApply").onclick = () => {
+  const css = $("#cbOut").value.trim(), d = $("#cbDark").checked, l = $("#cbLight").checked;
+  if (!css) return;
+  if (!d && !l) return toast("Pick at least one stylesheet.");
+  if (d) S.dark = S.dark.replace(/\s*$/, "\n") + "\n" + css + "\n";
+  if (l) S.light = S.light.replace(/\s*$/, "\n") + "\n" + css + "\n";
+  rescope(); touch(); fdUpdate(); renderShop(); toast("CSS appended.");
+};
+
+/* ───────── bulk price ───────── */
+function bulkTargets() { return S.data.flairs.filter(f => !$("#bkCat").value || (f.category || "Other") === $("#bkCat").value); }
+function bulkCalc(c) {
+  const a = parseFloat($("#bkAmt").value) || 0, m = $("#bkMode").value;
+  const r = m === "pct" ? c * (1 + a / 100) : m === "add" ? c + a * 100 : a * 100;
+  return Math.max(0, Math.round(r));
+}
+function bulkInfo() {
+  const t = bulkTargets(), ex = t[0];
+  $("#bkInfo").textContent = `${t.length} flair${t.length === 1 ? "" : "s"} will change` + (ex ? ` — e.g. ${ex.displayName || ex.value}: ${money(ex.cost)} → ${money(bulkCalc(ex.cost))}` : "") + ". Tariffs are applied on top of the new base price.";
+}
+$("#bulkBtn").onclick = () => { $("#bkCat").value = S.cat; bulkInfo(); $("#bulkDlg").showModal(); };
+["bkCat", "bkMode", "bkAmt"].forEach(id => $("#" + id).addEventListener("input", bulkInfo));
+$("#bulkForm").addEventListener("submit", e => {
+  e.preventDefault(); bulkTargets().forEach(f => f.cost = bulkCalc(f.cost));
+  $("#bulkDlg").close(); touch(); renderShop(); toast("Prices updated.");
+});
+$("#addFlair").onclick = () => openFlair(-1);
+
+/* ───────── events ───────── */
+const toLocal = s => String(s || "").replace(" ", "T").slice(0, 16);
+const fromLocal = v => v.replace("T", " ");
+function evStatus(ev) {
+  const now = new Date(), s = new Date(String(ev.start).replace(" ", "T")), e = new Date(String(ev.end).replace(" ", "T"));
+  if (isNaN(s) || isNaN(e)) return ["bad", "Invalid dates"];
+  return now < s ? ["gray", "Upcoming"] : now <= e ? ["good", "Active now"] : ["gray", "Ended"];
+}
+function renderEvents() {
+  const ev = S.data.events;
+  $("#eventList").innerHTML = ev.length ? ev.map((x, i) => {
+    const [cls, label] = evStatus(x);
+    return `<div class="panel" data-i="${i}"><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="chip ${cls}">${label}</span><span class="final">earns <b>${money(x.pointsPerMinute)}</b> per 3 min</span><span class="spacer"></span><button class="btn sm danger" data-act="del">Delete</button></div>
+    <div class="row">
+      <label class="field">Name<input data-f="name" value="${esc(x.name)}"></label>
+      <label class="field">Start<input type="datetime-local" data-f="start" value="${toLocal(x.start)}"></label>
+      <label class="field">End<input type="datetime-local" data-f="end" value="${toLocal(x.end)}"></label>
+      <label class="field">Money per 3 min ($)<input type="number" min="0" step="0.01" data-f="pay" value="${dollars(x.pointsPerMinute)}"></label>
+    </div></div>`;
+  }).join("") : `<div class="empty">No events yet.</div>`;
+}
+$("#eventList").addEventListener("change", e => {
+  const card = e.target.closest("[data-i]"); if (!card) return;
+  const i = +card.dataset.i, x = S.data.events[i], f = e.target.dataset.f;
+  if (f === "name") x.name = e.target.value;
+  else if (f === "pay") { const c = toCents(e.target.value); if (!(c >= 0)) return toast("Enter an amount ≥ $0.00."); x.pointsPerMinute = c; }
+  else if (f) { if (!e.target.value) return renderEvents(); x[f] = fromLocal(e.target.value); }
+  touch(); renderEvents();
+});
+$("#eventList").addEventListener("click", e => {
+  const b = e.target.closest('[data-act="del"]'); if (!b) return;
+  const i = +b.closest("[data-i]").dataset.i;
+  if (confirm(`Delete event "${S.data.events[i].name}"?`)) { S.data.events.splice(i, 1); touch(); renderEvents(); renderStatus(); }
+});
+$("#addEvent").onclick = () => {
+  const p = n => String(n).padStart(2, "0"), d = new Date(), e = new Date(d.getTime() + 864e5);
+  const f = x => `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())} ${p(x.getHours())}:00`;
+  S.data.events.push({ end: f(e), name: "New Event", start: f(d), pointsPerMinute: 200 });
+  touch(); renderEvents(); renderStatus();
+};
+
+/* ───────── promos ───────── */
+function renderPromos() {
+  const ent = Object.entries(S.data.promoCodes), now = new Date();
+  $("#promoList").innerHTML = ent.length ? ent.map(([code, p]) => {
+    const exp = new Date(String(p.expires).replace(" ", "T")), expired = isNaN(exp) || now > exp;
+    return `<div class="panel" data-code="${esc(code)}"><div class="row">
+      <label class="field">Code<input data-f="code" class="mono" value="${esc(code)}"></label>
+      <label class="field">Gives ($)<input type="number" min="0" step="0.01" data-f="pts" value="${dollars(p.points)}"></label>
+      <label class="field">Expires<input type="datetime-local" data-f="exp" value="${toLocal(p.expires)}"></label>
+      <div style="display:flex;gap:8px;align-items:center"><span class="chip ${expired ? "gray" : "good"}">${isNaN(exp) ? "Invalid date" : expired ? "Expired" : "Active"}</span><button class="btn sm danger" data-act="del">Delete</button></div>
+    </div></div>`;
+  }).join("") : `<div class="empty">No promo codes yet.</div>`;
+}
+$("#promoList").addEventListener("change", e => {
+  const card = e.target.closest("[data-code]"); if (!card) return;
+  const code = card.dataset.code, p = S.data.promoCodes[code], f = e.target.dataset.f;
+  if (f === "pts") { const c = toCents(e.target.value); if (!(c >= 0)) return toast("Enter an amount ≥ $0.00."); p.points = c; }
+  else if (f === "exp") { if (!e.target.value) return renderPromos(); p.expires = fromLocal(e.target.value); }
+  else if (f === "code") {
+    const nc = e.target.value.trim();
+    if (!nc || (nc !== code && nc in S.data.promoCodes)) { toast(!nc ? "Code can't be empty." : "That code already exists."); return renderPromos(); }
+    S.data.promoCodes = Object.fromEntries(Object.entries(S.data.promoCodes).map(([k, v]) => [k === code ? nc : k, v]));
+  }
+  touch(); renderPromos();
+});
+$("#promoList").addEventListener("click", e => {
+  const b = e.target.closest('[data-act="del"]'); if (!b) return;
+  const code = b.closest("[data-code]").dataset.code;
+  if (confirm(`Delete promo code "${code}"?`)) { delete S.data.promoCodes[code]; touch(); renderPromos(); renderStatus(); }
+});
+$("#addPromo").onclick = () => {
+  let n = "NEWCODE", k = 1; while (n in S.data.promoCodes) n = "NEWCODE" + ++k;
+  const d = new Date(Date.now() + 30 * 864e5), p = x => String(x).padStart(2, "0");
+  S.data.promoCodes[n] = { points: 500, expires: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} 00:00` };
+  touch(); renderPromos(); renderStatus();
+};
+
+/* ───────── styles tab ───────── */
+function renderStyles() {
+  const ed = $("#cssEd"); ed.value = S[S.ed];
+  $$("#edSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.ed === S.ed));
+  const sel = $("#stylePick"), cur = sel.value;
+  sel.innerHTML = S.data.flairs.map(f => `<option value="${esc(f.value)}">${esc(f.displayName || f.value)}</option>`).join("");
+  if (cur) sel.value = cur;
+  renderStylePv(); renderCoverage();
+}
+function renderStylePv() {
+  const v = $("#stylePick").value;
+  $("#stylePv").innerHTML = `<div class="hint" style="margin:0">Dark</div>${previewHTML(v, "dark")}<div class="hint" style="margin:0">Light</div>${previewHTML(v, "light")}`;
+}
+function renderCoverage() {
+  const rows = S.data.flairs.filter(f => !hasClass(S.dark, f.value) || !hasClass(S.light, f.value));
+  $("#coverage").innerHTML = rows.length
+    ? `<table><tr><th>Flair</th><th>Dark</th><th>Light</th></tr>${rows.map(f => `<tr><td>${esc(f.displayName || f.value)} <code>${esc(f.value)}</code></td><td>${hasClass(S.dark, f.value) ? "✓" : "✗"}</td><td>${hasClass(S.light, f.value) ? "✓" : "✗"}</td></tr>`).join("")}</table>`
+    : `<span class="chip good">✓ All ${S.data.flairs.length} flairs have CSS in both files</span>`;
+}
+let cssT;
+$("#cssEd").addEventListener("input", e => {
+  S[S.ed] = e.target.value; touch();
+  clearTimeout(cssT); cssT = setTimeout(() => { rescope(); renderCoverage(); }, 250);
+});
+$("#edSeg").addEventListener("click", e => { const b = e.target.closest("[data-ed]"); if (b) { S.ed = b.dataset.ed; renderStyles(); } });
+$("#stylePick").addEventListener("change", renderStylePv);
+
+/* ───────── downloads ───────── */
+function blobOf(key) { return key === "json" ? ser(S.data) : S[key]; }
+function saveAs(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function renderDl() {
+  const d = dirtyMap();
+  $("#dlList").innerHTML = Object.keys(FILES).map(k => `<div class="filerow"><span class="nm mono">${FILES[k]}</span><span class="chip ${d[k] ? "warn" : "gray"}">${d[k] ? "changed" : "unchanged"}</span><button class="btn sm" data-dl="${k}">Download</button></div>`).join("");
+}
+$("#dlBtn").onclick = () => { if (!S.data) return toast("Load the files first."); renderDl(); $("#dlDlg").showModal(); };
+$("#dlList").addEventListener("click", e => {
+  const b = e.target.closest("[data-dl]"); if (!b) return;
+  const k = b.dataset.dl; saveAs(FILES[k], blobOf(k), k === "json" ? "application/json" : "text/css");
+});
+// minimal STORE-only zip writer (no library needed)
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (const b of u8) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const now = new Date(), time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  for (const f of files) {
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]]
+      .forEach(([o, v, n]) => n === 4 ? lh.setUint32(o, v, true) : lh.setUint16(o, v, true));
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]
+      .forEach(([o, v, n]) => n === 4 ? ch.setUint32(o, v, true) : ch.setUint16(o, v, true));
+    central.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + data.length;
+  }
+  const csize = central.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, csize, 4], [16, off, 4], [20, 0, 2]]
+    .forEach(([o, v, n]) => n === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true));
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+}
+$("#dlZip").onclick = () => {
+  const blob = makeZip(Object.keys(FILES).map(k => ({ name: FILES[k], data: blobOf(k) })));
+  const url = URL.createObjectURL(blob), a = Object.assign(document.createElement("a"), { href: url, download: "site-chat-stuff-updated.zip" });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+/* ───────── wiring ───────── */
+function closeAll() { $$("dialog[open]").forEach(d => d.close()); }
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-close]")) e.target.closest("dialog").close();
+  else if (e.target.closest("[data-open-files]")) $("#fileIn").click();
+  else if (e.target.closest("[data-open-npoint]")) importNpoint();
+  else if (e.target.tagName === "DIALOG") e.target.close();   // click on backdrop
+});
+$("#fileIn").addEventListener("change", e => { openFiles([...e.target.files]); e.target.value = ""; });
+$("#openBtn").onclick = () => $("#openDlg").showModal();
+$("#reloadRepo").onclick = async () => { if (await loadFromRepo()) { closeAll(); renderAll(); toast("Reloaded."); } else toast("Couldn't read the files from here — use Open files instead."); };
+$$(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+window.addEventListener("beforeunload", e => { if (Object.values(dirtyMap()).some(Boolean)) { e.preventDefault(); e.returnValue = ""; } });
+
+// manager theme
+(function () {
+  const saved = lsGet("csm-theme");
+  const set = t => document.documentElement.dataset.theme = t;
+  set(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  $("#themeBtn").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; set(t); lsSet("csm-theme", t); };
+})();
+
+(async function boot() {
+  renderStatus();
+  if (await loadFromRepo()) { renderAll(); setTab("shop"); checkDraft(); }
+  else { checkDraft(); }
+})();
+</script>
+</body>
+</html>

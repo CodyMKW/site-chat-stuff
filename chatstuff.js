@@ -1,0 +1,389 @@
+let flairPrices = {};
+let flairDataMap = {};
+const currencyName = "$";
+
+function formatCurrency(cents) {
+    return `${currencyName}${(cents / 100).toFixed(2)}`;
+}
+
+async function fetchFlairData() {
+    try {
+        const response = await fetch("https://api.npoint.io/f0e8a798437fd6d7bae1");
+        const data = await response.json();
+        if (data.flairs) {
+            data.flairs.forEach(f => {
+                flairPrices[f.value] = f.cost;
+                flairDataMap[f.value] = f;
+            });
+        }
+        return data;
+    } catch (error) {
+        console.error("Failed to fetch flair data:", error);
+        return {};
+    }
+}
+
+function formatFlairName(value) {
+    return value
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/^./, str => str.toUpperCase())
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/([a-zA-Z])(\d+)/g, '$1 $2');
+}
+
+function animatePoints(display, from, to) {
+    const duration = 600;
+    const start = performance.now();
+    const update = (now) => {
+        const t = Math.min((now - start) / duration, 1);
+        const eased = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+        const current = Math.round(from + (to - from) * eased);
+        display.textContent = formatCurrency(current);
+        if (t < 1) requestAnimationFrame(update);
+    };
+    requestAnimationFrame(update);
+}
+
+async function getEventBonus(data) {
+    const now = new Date();
+    let totalPoints = 100;
+    let eventActive = false;
+    let eventName = "";
+
+    for (const event of (data.events || [])) {
+        const start = new Date(event.start.replace(" ", "T"));
+        const end = new Date(event.end.replace(" ", "T"));
+        if (now >= start && now <= end) {
+            totalPoints = event.pointsPerMinute;
+            eventName = event.name;
+            eventActive = true;
+            break;
+        }
+    }
+
+    let presenceBonus = 0;
+    let playingGame = null;
+
+    try {
+        const res = await fetch("https://nxapi-presence.fancy.org.uk/api/presence/644cd5195d154bd5?include-splatoon3=1");
+        const presenceData = await res.json();
+        const state = presenceData?.friend?.presence?.state;
+        const game = presenceData?.friend?.presence?.game?.name;
+        if (state === "ONLINE" && game) {
+            playingGame = game;
+            presenceBonus = 50;
+        }
+    } catch {
+        console.error("Failed to fetch presence data");
+    }
+
+    const eventMsg = document.getElementById("event-message");
+    const eventText = document.getElementById("event-text");
+
+    if (eventActive && playingGame) {
+        if (eventMsg) eventMsg.style.display = "block";
+        if (eventText) eventText.textContent = `🔥 ${eventName}! Earn ${formatCurrency(totalPoints)}/3 min + 🎮 Cody is playing ${playingGame}! Bonus +${formatCurrency(presenceBonus)}/3 min! 🔥`;
+        return totalPoints + presenceBonus;
+    } else if (eventActive) {
+        if (eventMsg) eventMsg.style.display = "block";
+        if (eventText) eventText.textContent = `🔥 Event Active: ${eventName}! Earn ${formatCurrency(totalPoints)} per 3 minutes! 🔥`;
+        return totalPoints;
+    } else if (playingGame) {
+        if (eventMsg) eventMsg.style.display = "block";
+        if (eventText) eventText.textContent = `🎮 Cody is playing ${playingGame}! Bonus event active — earn ${formatCurrency(totalPoints + presenceBonus)} per 3 minutes!`;
+        return totalPoints + presenceBonus;
+    } else {
+        if (eventMsg) eventMsg.style.display = "none";
+        return totalPoints;
+    }
+}
+
+function showMessage(el, duration = 2000) {
+    el.style.display = "block";
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => el.style.display = "none", duration);
+}
+
+async function initFlairShop() {
+    let points = parseInt(localStorage.getItem("userPoints")) || 0;
+    let ownedFlairs = JSON.parse(localStorage.getItem("ownedFlairs")) || [];
+    let redeemedCodes = JSON.parse(localStorage.getItem("redeemedCodes")) || [];
+
+    const pointsDisplay = document.getElementById("points-display");
+    const flairOptions = document.getElementById("flair-options");
+    const message = document.getElementById("flair-message");
+    const message2 = document.getElementById("flair-message2");
+    const promoInput = document.getElementById("promo-input");
+    const redeemButton = document.getElementById("redeem-button");
+    const promoMessage = document.getElementById("promo-message");
+
+    function savePoints() {
+        localStorage.setItem("userPoints", points);
+    }
+
+    function saveFlairs() {
+        localStorage.setItem("ownedFlairs", JSON.stringify(ownedFlairs));
+    }
+
+    const flairData = await fetchFlairData();
+    let pointsPerMinute = await getEventBonus(flairData);
+
+    pointsDisplay.textContent = formatCurrency(points);
+
+// Points interval — runs every 3 minutes, awards points and refreshes event display
+setInterval(async () => {
+    const freshData = await fetchFlairData();
+    pointsPerMinute = await getEventBonus(freshData);
+    const prev = points;
+    points += pointsPerMinute;
+    savePoints();
+    animatePoints(pointsDisplay, prev, points);
+}, 180000);
+
+// Event status check — runs every 30 seconds, hides banner if event has ended
+setInterval(async () => {
+    const freshData = await fetchFlairData();
+    const now = new Date();
+
+    let anyActive = false;
+
+    for (const event of (freshData.events || [])) {
+        const start = new Date(event.start.replace(" ", "T"));
+        const end = new Date(event.end.replace(" ", "T"));
+        if (now >= start && now <= end) {
+            anyActive = true;
+            break;
+        }
+    }
+
+    // Also check presence bonus
+    let presenceActive = false;
+    try {
+        const res = await fetch("https://nxapi-presence.fancy.org.uk/api/presence/644cd5195d154bd5?include-splatoon3=1");
+        const presenceData = await res.json();
+        if (presenceData?.friend?.presence?.state === "ONLINE" && presenceData?.friend?.presence?.game?.name) {
+            presenceActive = true;
+        }
+    } catch {
+        // silently ignore
+    }
+
+    if (!anyActive && !presenceActive) {
+        const eventMsg = document.getElementById("event-message");
+        if (eventMsg) eventMsg.style.display = "none";
+    } else {
+        // Something is still active — do a full refresh of the banner text
+        pointsPerMinute = await getEventBonus(freshData);
+    }
+}, 30000);
+
+    flairOptions.innerHTML = "";
+
+    const categories = {};
+    (flairData.flairs || []).forEach(flair => {
+        const cat = flair.category || "Other";
+        if (!categories[cat]) categories[cat] = [];
+        categories[cat].push(flair);
+    });
+
+    const defaultTariffReason = "📈 Price adjusted due to tariffs imposed by Princess Peach";
+
+    for (const [category, flairs] of Object.entries(categories)) {
+        const fieldset = document.createElement("fieldset");
+        const legend = document.createElement("legend");
+        legend.textContent = category;
+        fieldset.appendChild(legend);
+
+        flairs.forEach(flair => {
+            const container = document.createElement("div");
+            container.className = "flair-item";
+
+            const label = document.createElement("label");
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.name = "flair";
+            input.value = flair.value;
+
+            const costSpan = document.createElement("span");
+            costSpan.className = "cost-text";
+
+            label.appendChild(input);
+            label.appendChild(document.createTextNode(` ${flair.displayName || formatFlairName(flair.value)} (`));
+            label.appendChild(costSpan);
+            label.appendChild(document.createTextNode(")"));
+
+            if (flair.description) {
+                const desc = document.createElement("div");
+                desc.className = "flair-description";
+                desc.textContent = flair.description;
+                container.appendChild(desc);
+            }
+
+            container.appendChild(label);
+            fieldset.appendChild(container);
+        });
+
+        flairOptions.appendChild(fieldset);
+    }
+
+    const checkboxes = flairOptions.querySelectorAll("input[type='checkbox']");
+
+    checkboxes.forEach(checkbox => {
+        const container = checkbox.closest(".flair-item");
+        const label = checkbox.parentElement;
+        const flair = checkbox.value;
+        const flairInfo = flairDataMap[flair];
+        let cost = flairPrices[flair] || 0;
+        let originalCost = cost;
+
+        if (flairInfo?.tariff) {
+            const { type, amount } = flairInfo.tariff;
+            if (type === "percent") {
+                cost += Math.ceil(cost * (amount / 100));
+            } else if (type === "flat") {
+                cost += amount;
+            }
+            label.classList.add("tariffed");
+            label.title = flairInfo.tariff.tooltip || defaultTariffReason;
+        }
+
+        const costText = label.querySelector(".cost-text");
+        if (costText) {
+            if (ownedFlairs.includes(flair)) {
+                costText.textContent = "Purchased";
+                container.classList.add("purchased");
+            } else if (flairInfo?.tariff) {
+                costText.innerHTML = `<span style="text-decoration:line-through;opacity:0.6">${formatCurrency(originalCost)}</span> → <strong>${formatCurrency(cost)}</strong>`;
+            } else {
+                costText.textContent = formatCurrency(cost);
+            }
+        }
+
+        container.addEventListener("click", (e) => {
+            if (e.target.tagName === "INPUT") return;
+            if (ownedFlairs.includes(flair)) return;
+
+            if (points >= cost) {
+                const prev = points;
+                points -= cost;
+                ownedFlairs.push(flair);
+                checkbox.checked = true;
+                container.classList.add("purchased");
+                if (costText) costText.textContent = "Purchased";
+                savePoints();
+                saveFlairs();
+                animatePoints(pointsDisplay, prev, points);
+            } else {
+                showMessage(message2);
+            }
+        });
+
+        checkbox.addEventListener("change", function () {
+            if (!ownedFlairs.includes(this.value)) {
+                this.checked = false;
+                showMessage(message2);
+                return;
+            }
+            checkboxes.forEach(cb => cb.checked = false);
+            this.checked = true;
+            chattable.setFlair(this.value);
+            showMessage(message);
+        });
+    });
+
+    redeemButton.addEventListener("click", async () => {
+        const promoCode = promoInput.value.trim();
+        const promoData = await fetchFlairData();
+
+        let text = "";
+        let color = "red";
+
+        if (!promoCode) {
+            text = "⚠️ Please enter a promo code!";
+        } else if (redeemedCodes.includes(promoCode)) {
+            text = "❌ You have already redeemed this promo code!";
+        } else if (promoData.promoCodes?.[promoCode]) {
+            const promo = promoData.promoCodes[promoCode];
+            const expires = new Date(promo.expires.replace(" ", "T"));
+            if (new Date() > expires) {
+                text = "⏳ This promo code has expired!";
+            } else {
+                const prev = points;
+                points += promo.points;
+                redeemedCodes.push(promoCode);
+                savePoints();
+                localStorage.setItem("redeemedCodes", JSON.stringify(redeemedCodes));
+                animatePoints(pointsDisplay, prev, points);
+                text = `✅ Success! You earned ${formatCurrency(promo.points)}.`;
+                color = "green";
+                promoInput.value = "";
+            }
+        } else {
+            text = "⚠️ Invalid promo code!";
+        }
+
+        promoMessage.textContent = text;
+        promoMessage.style.color = color;
+        showMessage(promoMessage, 3000);
+    });
+
+    promoInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") redeemButton.click();
+    });
+
+    pointsDisplay.textContent = formatCurrency(points);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    initFlairShop();
+
+    document.getElementById("remove-flair").addEventListener("click", (e) => {
+        e.preventDefault();
+        chattable.setFlair("none");
+        showMessage(document.getElementById("remove-flair-message"));
+    });
+
+    document.getElementById("reset-purchases").addEventListener("click", (e) => {
+        e.preventDefault();
+        if (!confirm("Are you sure you want to reset all your flair purchases?")) return;
+        localStorage.removeItem("ownedFlairs");
+        localStorage.setItem("ownedFlairs", JSON.stringify([]));
+        const flairShop = document.getElementById("flair-shop");
+        flairShop.innerHTML = flairShop.innerHTML;
+        setTimeout(() => {
+            initFlairShop();
+            chattable.setFlair("none");
+        }, 0);
+    });
+});
+
+function exportShopData() {
+    const data = {
+        userPoints: localStorage.getItem("userPoints"),
+        ownedFlairs: localStorage.getItem("ownedFlairs"),
+        redeemedCodes: localStorage.getItem("redeemedCodes")
+    };
+    const blob = new Blob([btoa(JSON.stringify(data))], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), { href: url, download: "yourflairshop.savedata" });
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function importShopData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const data = JSON.parse(atob(e.target.result));
+            localStorage.setItem("userPoints", data.userPoints);
+            localStorage.setItem("ownedFlairs", data.ownedFlairs);
+            localStorage.setItem("redeemedCodes", data.redeemedCodes);
+            alert("✅ Import successful! Reload the page to see changes.");
+        } catch {
+            alert("❌ Failed to import data. File might be corrupted.");
+        }
+    };
+    reader.readAsText(file);
+}

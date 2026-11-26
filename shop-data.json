@@ -1,0 +1,565 @@
+{
+  "events": [
+    {
+      "end": "2026-05-22 00:00",
+      "name": "Chattable Back Celebration x6 Money Event",
+      "start": "2026-05-19 20:00",
+      "pointsPerMinute": 600
+    }
+  ],
+  "flairs": [
+    {
+      "cost": 300,
+      "value": "boldname",
+      "category": "Name Styles",
+      "displayName": "Bold Name",
+      "description": "Makes your username bold and chunky"
+    },
+    {
+      "cost": 250,
+      "value": "italicname",
+      "category": "Name Styles",
+      "displayName": "Italic Name",
+      "description": "Makes your username italic"
+    },
+    {
+      "cost": 350,
+      "value": "strikethroughname",
+      "category": "Name Styles",
+      "displayName": "Strikethrough Name",
+      "description": "Your username but crossed out (for some reason)"
+    },
+    {
+      "cost": 200,
+      "value": "tinyname",
+      "category": "Name Styles",
+      "displayName": "Tiny Name",
+      "description": "Makes your username super small"
+    },
+    {
+      "cost": 300,
+      "value": "cyanname",
+      "category": "Name Colors",
+      "displayName": "Neon Cyan Name",
+      "description": "Electric cyan color for your username"
+    },
+    {
+      "cost": 300,
+      "value": "hotpinkname",
+      "category": "Name Colors",
+      "displayName": "Hot Pink Name",
+      "description": "Hot pink color for your username"
+    },
+    {
+      "cost": 550,
+      "value": "goldname",
+      "category": "Name Colors",
+      "displayName": "Gold Name",
+      "description": "Shimmery gold color for your username"
+    },
+    {
+      "cost": 499,
+      "value": "shadowname",
+      "category": "Name Styles",
+      "displayName": "Shadow Name",
+      "description": "Adds a subtle dark shadow effect to your username"
+    },
+    {
+      "cost": 300,
+      "value": "redname",
+      "category": "Name Colors",
+      "displayName": "Red Name",
+      "description": "Makes your username Red"
+    },
+    {
+      "cost": 300,
+      "value": "orangename",
+      "category": "Name Colors",
+      "displayName": "Orange Name",
+      "description": "Makes your username Orange"
+    },
+    {
+      "cost": 300,
+      "value": "yellowname",
+      "category": "Name Colors",
+      "displayName": "Yellow Name",
+      "description": "Makes your username Yellow"
+    },
+    {
+      "cost": 300,
+      "value": "greenname",
+      "category": "Name Colors",
+      "displayName": "Green Name",
+      "description": "Makes your username Green"
+    },
+    {
+      "cost": 300,
+      "value": "bluename",
+      "category": "Name Colors",
+      "displayName": "Blue Name",
+      "description": "Makes your username Blue"
+    },
+    {
+      "cost": 300,
+      "value": "purplename",
+      "category": "Name Colors",
+      "displayName": "Purple Name",
+      "description": "Makes your username Purple"
+    },
+    {
+      "cost": 550,
+      "value": "rainbowname",
+      "category": "Name Colors",
+      "displayName": "Rainbow Name",
+      "description": "Makes your username colorful! :)"
+    },
+    {
+      "cost": 999,
+      "value": "rednameglow",
+      "category": "Name Glow Effects",
+      "displayName": "Red Name Glow",
+      "description": "Makes your username have a Red glow effect"
+    },
+    {
+      "cost": 999,
+      "value": "orangenameglow",
+      "category": "Name Glow Effects",
+      "displayName": "Orange Name Glow",
+      "description": "Makes your username have a Orange glow effect"
+    },
+    {
+      "cost": 999,
+      "value": "yellownameglow",
+      "category": "Name Glow Effects",
+      "displayName": "Yellow Name Glow",
+      "description": "Makes your username have a Yellow glow effect"
+    },
+    {
+      "cost": 999,
+      "value": "greennameglow",
+      "category": "Name Glow Effects",
+      "displayName": "Green Name Glow",
+      "description": "Makes your username have a Green glow effect"
+    },
+    {
+      "cost": 999,
+      "value": "bluenameglow",
+      "category": "Name Glow Effects",
+      "displayName": "Blue Name Glow",
+      "description": "Makes your username have a Blue glow effect"
+    },
+    {
+      "cost": 999,
+      "value": "purplenameglow",
+      "category": "Name Glow Effects",
+      "displayName": "Purple Name Glow",
+      "description": "Makes your username have a Purple glow effect"
+    },
+    {
+      "cost": 1999,
+      "value": "fox",
+      "category": "Badges",
+      "displayName": "Fox Badge",
+      "description": "Adds a little fox gif next to your username!"
+    },
+    {
+      "cost": 1999,
+      "value": "isabelle",
+      "category": "Badges",
+      "displayName": "Isabelle Badge",
+      "description": "Adds a little Isabelle image next to your username!"
+    },
+    {
+      "cost": 29999,
+      "value": "switchlogo",
+      "category": "Badges",
+      "displayName": "Switch Badge",
+      "description": "Adds the Switch logo next to your username!"
+    },
+    {
+      "cost": 45099,
+      "value": "switch2logo",
+      "category": "Badges",
+      "displayName": "Switch 2 Badge",
+      "description": "Adds the Switch 2 logo next to your username!",
+      "tariff": {
+        "type": "percent",
+        "amount": 50,
+        "tooltip": "This item includes a 50% import tariff due to Switch 2 branding hype."
+      }
+    },
+    {
+      "cost": 2999,
+      "value": "shrek",
+      "category": "Badges",
+      "displayName": "Shrek Badge",
+      "description": "Adds a Shrek face next to your username!",
+      "tariff": {
+        "type": "percent",
+        "amount": 80,
+        "tooltip": "This item includes an 80% meme tax — Shrek merch is premium ogre content."
+      }
+    },
+    {
+      "cost": 599,
+      "value": "star",
+      "category": "Badges",
+      "displayName": "Star emoji Badge",
+      "description": "Adds a Star emoji next to your username!"
+    },
+    {
+      "cost": 799,
+      "value": "bouncingpoop",
+      "category": "Badges",
+      "displayName": "Bouncing Poop emoji Badge",
+      "description": "Adds a Poop emoji with a bounce effect next to your username!",
+      "tariff": {
+        "type": "percent",
+        "amount": 15,
+        "tooltip": "A 15% silly tax applies. Funny things cost a little extra."
+      }
+    },
+    {
+      "cost": 3999,
+      "value": "officialnintendo",
+      "category": "Badges",
+      "displayName": "Official Nintendo Seal Badge",
+      "description": "Adds the Official Nintendo seal next to your username!"
+    },
+    {
+      "cost": 10000,
+      "value": "twitterverified",
+      "category": "Badges",
+      "displayName": "Twitter Verified Badge",
+      "description": "Adds the blue Twitter verified check next to your username!",
+      "tariff": {
+        "type": "percent",
+        "amount": 80,
+        "tooltip": "Includes an 80% tariff. Blue checks aren’t cheap anymore!"
+      }
+    },
+    {
+      "cost": 599,
+      "value": "firebadge",
+      "category": "Badges",
+      "displayName": "Fire Badge",
+      "description": "Adds a bouncing 🔥 after your username"
+    },
+    {
+      "cost": 899,
+      "value": "spinningstar",
+      "category": "Badges",
+      "displayName": "Spinning Star Badge",
+      "description": "Adds a spinning ⭐ animation next to your username"
+    },
+    {
+      "cost": 999,
+      "value": "amogusbadge",
+      "category": "Badges",
+      "displayName": "Among Us Badge",
+      "description": "Adds a lil sus crewmate next to your name",
+      "tariff": {
+        "type": "percent",
+        "amount": 25,
+        "tooltip": "25% meme tax — emergency meeting called on pricing."
+      }
+    },
+    {
+      "cost": 499,
+      "value": "redmessagebg",
+      "category": "Message Backgrounds",
+      "displayName": "Basic Red Message BG",
+      "description": "Makes the background of your messages Red"
+    },
+    {
+      "cost": 499,
+      "value": "orangemessagebg",
+      "category": "Message Backgrounds",
+      "displayName": "Basic Orange Message BG",
+      "description": "Makes the background of your messages Orange"
+    },
+    {
+      "cost": 499,
+      "value": "yellowmessagebg",
+      "category": "Message Backgrounds",
+      "displayName": "Basic Yellow Message BG",
+      "description": "Makes the background of your messages Yellow"
+    },
+    {
+      "cost": 499,
+      "value": "greenmessagebg",
+      "category": "Message Backgrounds",
+      "displayName": "Basic Green Message BG",
+      "description": "Makes the background of your messages Green"
+    },
+    {
+      "cost": 499,
+      "value": "bluemessagebg",
+      "category": "Message Backgrounds",
+      "displayName": "Basic Blue Message BG",
+      "description": "Makes the background of your messages Blue"
+    },
+    {
+      "cost": 499,
+      "value": "purplemessagebg",
+      "category": "Message Backgrounds",
+      "displayName": "Basic Purple Message BG",
+      "description": "Makes the background of your messages Purple"
+    },
+    {
+      "cost": 5999,
+      "value": "splatoon",
+      "category": "Message Backgrounds",
+      "displayName": "Splatoon Message BG",
+      "description": "Makes the background of your messages fresh with a Splatoon pattern"
+    },
+    {
+      "cost": 5999,
+      "value": "animalcrossing",
+      "category": "Message Backgrounds",
+      "displayName": "Animal Crossing Message BG",
+      "description": "Makes the background of your messages cozy with a Animal Crossing pattern"
+    },
+    {
+      "cost": 5999,
+      "value": "mariokart8",
+      "category": "Message Backgrounds",
+      "displayName": "Mario Kart 8 Message BG",
+      "description": "Makes the background of your messages cool with a Mario Kart pattern",
+      "tariff": {
+        "type": "flat",
+        "amount": 2000,
+        "tooltip": "A flat $20.00 import fee is added — MK8 graphics cost extra in drift physics."
+      }
+    },
+    {
+      "cost": 35000,
+      "value": "golden",
+      "category": "Message Backgrounds",
+      "displayName": "Golden Message BG",
+      "description": "Makes the background of your messages feel important with a Golden color",
+      "tariff": {
+        "type": "percent",
+        "amount": 100,
+        "tooltip": "This has a 100% tariff because it’s solid gold (visually, anyway)."
+      }
+    },
+    {
+      "cost": 5999,
+      "value": "galaxybg",
+      "category": "Message Backgrounds",
+      "displayName": "Galaxy Message BG",
+      "description": "Space and stars tiled background for your messages"
+    },
+    {
+      "cost": 5999,
+      "value": "minecraftbg",
+      "category": "Message Backgrounds",
+      "displayName": "Minecraft Message BG",
+      "description": "Creeper face tile pattern for your messages",
+      "tariff": {
+        "type": "percent",
+        "amount": 30,
+        "tooltip": "30% import tariff — Mojang doesn't do free licensing."
+      }
+    },
+    {
+      "cost": 5999,
+      "value": "zeldabg",
+      "category": "Message Backgrounds",
+      "displayName": "Zelda Message BG",
+      "description": "Hylian crest tile pattern for your messages",
+      "tariff": {
+        "type": "percent",
+        "amount": 25,
+        "tooltip": "25% Triforce tariff — power, wisdom, and a surcharge."
+      }
+    },
+    {
+      "cost": 499,
+      "value": "checkeredbg",
+      "category": "Message Backgrounds",
+      "displayName": "Checkered Message BG",
+      "description": "Classic black & white checkerboard pattern"
+    },
+    {
+      "cost": 6999,
+      "value": "matrixbg",
+      "category": "Message Backgrounds",
+      "displayName": "Matrix Message BG",
+      "description": "Green-on-black falling code aesthetic for your messages",
+      "tariff": {
+        "type": "percent",
+        "amount": 40,
+        "tooltip": "40% red pill tariff — you chose to see how deep the rabbit hole goes."
+      }
+    },
+    {
+      "cost": 4999,
+      "value": "pastelgradientbg",
+      "category": "Message Backgrounds",
+      "displayName": "Pastel Gradient Message BG",
+      "description": "Soft pink-to-lavender gradient on your messages"
+    },
+    {
+      "cost": 75000,
+      "value": "upsidedown",
+      "category": "Message Effects",
+      "displayName": "Upside Down Messages",
+      "description": "Makes all your messages be upside down for fun lol",
+      "tariff": {
+        "type": "percent",
+        "amount": 50,
+        "tooltip": "Includes a 50% nonsense surcharge — flipping chat is wild, bro."
+      }
+    },
+    {
+      "cost": 6500,
+      "value": "typewriter",
+      "category": "Message Effects",
+      "displayName": "Typewriter Effect",
+      "description": "Makes all your messages have a typewriter effect when you send them"
+    },
+    {
+      "cost": 6500,
+      "value": "glitchy",
+      "category": "Message Effects",
+      "displayName": "Glitch Effect",
+      "description": "Makes all your messages have a glitch effect"
+    },
+    {
+      "cost": 7500,
+      "value": "rainbowpulse",
+      "category": "Message Effects",
+      "displayName": "Rainbow Pulse Effect",
+      "description": "Makes all your messages be colorful :)",
+      "tariff": {
+        "type": "percent",
+        "amount": 10,
+        "tooltip": "Has a 10% style tax — pulsing rainbows take extra flair energy."
+      }
+    },
+    {
+      "cost": 6500,
+      "value": "shakeeffect",
+      "category": "Message Effects",
+      "displayName": "Shake Effect",
+      "description": "Your messages shake intensely when they appear"
+    },
+    {
+      "cost": 5500,
+      "value": "fadeineffect",
+      "category": "Message Effects",
+      "displayName": "Fade In Effect",
+      "description": "Your messages smoothly fade in when they appear"
+    },
+    {
+      "cost": 3000,
+      "value": "boldmessage",
+      "category": "Message Effects",
+      "displayName": "Bold Messages",
+      "description": "All your message text is always bold"
+    },
+    {
+      "cost": 4500,
+      "value": "bigtext",
+      "category": "Message Effects",
+      "displayName": "Big Text",
+      "description": "Your messages are displayed at a larger font size"
+    },
+    {
+      "cost": 7500,
+      "value": "blurreveal",
+      "category": "Message Effects",
+      "displayName": "Blur Reveal",
+      "description": "Messages start blurry and un-blur when hovered",
+      "tariff": {
+        "type": "percent",
+        "amount": 15,
+        "tooltip": "15% mystery surcharge — you're paying for the suspense."
+      }
+    },
+    {
+      "cost": 7500,
+      "value": "spotlighteffect",
+      "category": "Message Effects",
+      "displayName": "Spotlight Effect",
+      "description": "A golden pulsing border highlights your messages",
+      "tariff": {
+        "type": "percent",
+        "amount": 20,
+        "tooltip": "20% prestige tax — you're basically a celebrity now."
+      }
+    },
+    {
+      "cost": 5999,
+      "value": "codybundle",
+      "category": "Bundles",
+      "displayName": "CodyMKW bundle",
+      "description": " Bundle includes: Green Name Glow, Isabelle badge, and Animal Crossing Message BG!",
+      "tariff": {
+        "type": "percent",
+        "amount": 30,
+        "tooltip": "Includes a 30% prestige tariff — supporting the site owner in style doesn't come cheap."
+      }
+    },
+    {
+      "cost": 5999,
+      "value": "splatoonbundle",
+      "category": "Bundles",
+      "displayName": "Splatoon bundle",
+      "description": "Bundle includes: A custom name color, blue splatoon squid badge, and Splatoon Message BG!",
+      "tariff": {
+        "type": "percent",
+        "amount": 52,
+        "tooltip": "Includes a fresh 52% tariff — Being the freshest squid in town comes at a steep price."
+      }
+    },
+    {
+      "cost": 7999,
+      "value": "galaxybundle",
+      "category": "Bundles",
+      "displayName": "Galaxy Bundle",
+      "description": "Bundle includes: Gold Name, Spinning Star Badge, and Galaxy Message BG!",
+      "tariff": {
+        "type": "percent",
+        "amount": 25,
+        "tooltip": "25% cosmic tariff — space is expensive."
+      }
+    },
+    {
+      "cost": 8999,
+      "value": "hackerbundle",
+      "category": "Bundles",
+      "displayName": "Hacker Bundle",
+      "description": "Bundle includes: Neon Cyan Name Glow, Glitch Effect, and Matrix Message BG!",
+      "tariff": {
+        "type": "percent",
+        "amount": 35,
+        "tooltip": "35% encryption fee — we had to decrypt your payment."
+      }
+    }
+  ],
+  "promoCodes": {
+    "CODYMKW": {
+      "points": 1050,
+      "expires": "2030-04-01 08:00"
+    },
+    "XJOSEPH48X": {
+      "points": 1050,
+      "expires": "2030-04-01 08:00"
+    },
+    "SPRINGFEST2025": {
+      "points": 25000,
+      "expires": "2025-04-13 00:00"
+    },
+    "SPLATBUNDLE": {
+      "points": 10000,
+      "expires": "2025-04-15 00:00"
+    },
+    "CHATTABLE2026": {
+      "points": 5000,
+      "expires": "2026-05-22 00:00"
+    }
+  }
+}
