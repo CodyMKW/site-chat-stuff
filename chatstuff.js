@@ -46,7 +46,8 @@ function animatePoints(display, from, to) {
 
 async function getEventBonus(data) {
     const now = new Date();
-    let totalPoints = 100;
+    const baseEarn = Number.isFinite(data.settings?.baseEarn) ? data.settings.baseEarn : 100;
+    let totalPoints = baseEarn;
     let eventActive = false;
     let eventName = "";
 
@@ -61,6 +62,7 @@ async function getEventBonus(data) {
         }
     }
 
+    const presenceBonusAmount = Number.isFinite(data.settings?.presenceBonus) ? data.settings.presenceBonus : 50;
     let presenceBonus = 0;
     let playingGame = null;
 
@@ -71,7 +73,7 @@ async function getEventBonus(data) {
         const game = presenceData?.friend?.presence?.game?.name;
         if (state === "ONLINE" && game) {
             playingGame = game;
-            presenceBonus = 50;
+            presenceBonus = presenceBonusAmount;
         }
     } catch {
         console.error("Failed to fetch presence data");

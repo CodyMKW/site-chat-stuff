@@ -1,4 +1,8 @@
 {
+  "settings": {
+    "baseEarn": 100,
+    "presenceBonus": 50
+  },
   "events": [
     {
       "end": "2026-11-26 23:59",
