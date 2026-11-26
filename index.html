@@ -110,10 +110,11 @@ dialog>form{display:flex;flex-direction:column;min-height:0;max-height:92vh}
 dialog::backdrop{background:rgba(5,12,5,.55)}
 .dlg-h{flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
 .dlg-h h2{margin:0;font-size:17px}
-.dlg-b{padding:16px 18px;display:flex;flex-direction:column;gap:14px;overflow-y:scroll;flex:1 1 auto;min-height:0;scrollbar-width:auto;scrollbar-color:var(--accent) var(--panel2)}
-.dlg-b::-webkit-scrollbar{width:12px}
+.dlg-b{padding:16px 18px;display:flex;flex-direction:column;gap:14px;overflow-y:scroll;flex:1 1 auto;min-height:0;}
+@supports not selector(::-webkit-scrollbar){.dlg-b{scrollbar-width:auto;scrollbar-color:var(--accent) var(--panel2)}}
+.dlg-b::-webkit-scrollbar{-webkit-appearance:none;width:14px}
 .dlg-b::-webkit-scrollbar-track{background:var(--panel2)}
-.dlg-b::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px;border:2px solid var(--panel2)}
+.dlg-b::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px;border:3px solid var(--panel2);min-height:40px}
 .dlg-f{flex:none;display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panel)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:620px){.two{grid-template-columns:1fr}}
