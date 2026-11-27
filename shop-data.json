@@ -564,7 +564,8 @@
       "text": "Some prices have been lowered as a little compensation use promo code \"PRICECOMPENSATION\" before January 1, 2026 at 8:00 PM EST to receive $20.00 :P",
       "type": "info",
       "enabled": true,
-      "dismissible": false
+      "dismissible": false,
+      "end": "2027-01-01 20:00"
     }
   ]
 }
