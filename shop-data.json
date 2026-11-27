@@ -1,13 +1,13 @@
 {
   "settings": {
-    "baseEarn": 100,
-    "presenceBonus": 50
+    "baseEarn": 50,
+    "presenceBonus": 350
   },
   "events": [
     {
       "end": "2026-11-26 23:59",
-      "name": "Thanksgiving Celebration x4 Money Event",
-      "start": "2026-11-26 06:00",
+      "name": "Christmas Celebration x4 Money Event",
+      "start": "2026-12-25 06:00",
       "pointsPerMinute": 400
     }
   ],
@@ -552,22 +552,6 @@
     "XJOSEPH48X": {
       "points": 1050,
       "expires": "2030-04-01 08:00"
-    },
-    "SPRINGFEST2025": {
-      "points": 25000,
-      "expires": "2025-04-13 00:00"
-    },
-    "SPLATBUNDLE": {
-      "points": 10000,
-      "expires": "2025-04-15 00:00"
-    },
-    "CHATTABLE2026": {
-      "points": 5000,
-      "expires": "2026-05-22 00:00"
-    },
-    "THANKSGIVING2026": {
-      "points": 1000,
-      "expires": "2026-12-26 23:59"
     }
   }
 }
