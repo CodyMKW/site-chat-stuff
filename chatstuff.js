@@ -100,6 +100,71 @@ async function getEventBonus(data) {
     }
 }
 
+const ANNOUNCE_STYLES = {
+    info:    { bg: "#1e6fd9", fg: "#ffffff", icon: "📢" },
+    warning: { bg: "#fdd835", fg: "#1a1a1a", icon: "⚠️" },
+    success: { bg: "#00C900", fg: "#052b05", icon: "🎉" }
+};
+let announcementSignature = null;
+
+function announcementKey(a) {
+    let h = 0;
+    for (const ch of String(a.text)) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return `${a.id}:${h}`;
+}
+
+// Little site announcements — managed in shop-data.json ("announcements") via the manager.
+function renderAnnouncements(data) {
+    let box = document.getElementById("announcements");
+    if (!box) {
+        const anchor = document.getElementById("event-message") || document.getElementById("chat-info");
+        if (!anchor || !anchor.parentNode) return;
+        box = document.createElement("div");
+        box.id = "announcements";
+        anchor.parentNode.insertBefore(box, anchor);
+    }
+
+    let dismissed = [];
+    try { dismissed = JSON.parse(localStorage.getItem("dismissedAnnouncements")) || []; } catch {}
+
+    const now = new Date();
+    const live = (data.announcements || []).filter(a => {
+        if (!a || !a.enabled || !a.text) return false;
+        if (a.start && now < new Date(String(a.start).replace(" ", "T"))) return false;
+        if (a.end && now > new Date(String(a.end).replace(" ", "T"))) return false;
+        if (a.dismissible && dismissed.includes(announcementKey(a))) return false;
+        return true;
+    });
+
+    const signature = JSON.stringify(live);
+    if (signature === announcementSignature) return;
+    announcementSignature = signature;
+    box.innerHTML = "";
+
+    live.forEach(a => {
+        const s = ANNOUNCE_STYLES[a.type] || ANNOUNCE_STYLES.info;
+        const el = document.createElement("div");
+        el.className = "announcement";
+        el.style.cssText = `background:${s.bg};color:${s.fg};padding:10px 14px;margin:0 0 10px;border-radius:8px;text-align:center;font-weight:bold;position:relative;`;
+        el.textContent = `${s.icon} ${a.text}`;
+        if (a.dismissible) {
+            const x = document.createElement("span");
+            x.textContent = "✕";
+            x.title = "Dismiss";
+            x.style.cssText = "position:absolute;right:10px;top:8px;cursor:pointer;opacity:.7;";
+            x.addEventListener("click", () => {
+                dismissed.push(announcementKey(a));
+                try { localStorage.setItem("dismissedAnnouncements", JSON.stringify(dismissed)); } catch {}
+                el.remove();
+                announcementSignature = null;
+            });
+            el.style.paddingRight = "34px";
+            el.appendChild(x);
+        }
+        box.appendChild(el);
+    });
+}
+
 function showMessage(el, duration = 2000) {
     el.style.display = "block";
     clearTimeout(el._hideTimer);
@@ -128,6 +193,7 @@ async function initFlairShop() {
     }
 
     const flairData = await fetchFlairData();
+    renderAnnouncements(flairData);
     let pointsPerMinute = await getEventBonus(flairData);
 
     pointsDisplay.textContent = formatCurrency(points);
@@ -145,6 +211,7 @@ setInterval(async () => {
 // Event status check — runs every 30 seconds, hides banner if event has ended
 setInterval(async () => {
     const freshData = await fetchFlairData();
+    renderAnnouncements(freshData);
     const now = new Date();
 
     let anyActive = false;

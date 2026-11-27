@@ -171,6 +171,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:30px 0 50px
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="shop">Shop <span class="n" id="nFlairs"></span></button>
       <button class="tab" role="tab" data-tab="events">Events <span class="n" id="nEvents"></span></button>
+      <button class="tab" role="tab" data-tab="announce">Announcements <span class="n" id="nAnn"></span></button>
       <button class="tab" role="tab" data-tab="promos">Promo codes <span class="n" id="nPromos"></span></button>
       <button class="tab" role="tab" data-tab="styles">Styles (CSS)</button>
     </nav>
@@ -201,6 +202,12 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:30px 0 50px
       </div>
       <div style="margin-bottom:12px"><button class="btn primary" id="addEvent">+ Add event</button></div>
       <div id="eventList" class="list"></div>
+    </section>
+
+    <section id="tab-announce" class="hidden">
+      <p class="hint">Short banners shown on the chat page, just above the event message. Switch one on to show it and off to hide it — changes go live when you commit <code>shop-data.json</code>. Optional start/end times show it only in that window. If <b>Allow dismiss</b> is on, each visitor can close it (they'll see it again if you edit the text).</p>
+      <div style="margin-bottom:12px"><button class="btn primary" id="addAnn">+ Add announcement</button></div>
+      <div id="annList" class="list"></div>
     </section>
 
     <section id="tab-promos" class="hidden">
@@ -281,6 +288,13 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:30px 0 50px
           <button type="button" class="btn sm primary" id="cbApply">Append to stylesheet(s)</button>
         </div>
       </div>
+    </details>
+
+    <details id="curCss">
+      <summary>Current CSS for this flair</summary>
+      <p class="hint" style="margin:8px 0">Every rule in the stylesheets that mentions <code id="curCssVal"></code>. Edit it here and the previews above update live; <b>Save flair</b> keeps the changes, <b>Cancel</b> throws them away.</p>
+      <label class="field">chattable.css (dark)<textarea id="curDark" class="css" spellcheck="false" placeholder="(no rules found)"></textarea></label>
+      <label class="field" style="margin-top:10px">chattablelight.css (light)<textarea id="curLight" class="css" spellcheck="false" placeholder="(no rules found)"></textarea></label>
     </details>
   </div>
   <div class="dlg-f">
@@ -367,6 +381,7 @@ const hasClass = (css, v) => !!v && new RegExp("\\." + rxEsc(v) + "(?![\\w-])").
 const S = {
   data: null, dark: "", light: "",
   orig: { json: "", dark: "", light: "" },
+  eol: { dark: "\n", light: "\n" },
   pv: "dark", ed: "dark", tab: "shop", q: "", cat: "",
   editIdx: -2,
 };
@@ -429,11 +444,14 @@ function setLoaded(parts, label) {
     if (!d || typeof d !== "object" || !Array.isArray(d.flairs)) throw new Error("That JSON doesn't have a \"flairs\" list.");
     d.events = d.events || []; d.promoCodes = d.promoCodes || {};
     d.settings = { baseEarn: 100, presenceBonus: 50, ...(d.settings || {}) };
+    d.announcements = Array.isArray(d.announcements) ? d.announcements : [];
     if (Object.keys(d)[0] !== "settings") { const { settings, ...rest } = d; Object.keys(d).forEach(k => delete d[k]); Object.assign(d, { settings }, rest); }
     S.data = d; S.orig.json = ser(d);
   }
-  if (parts.dark !== undefined) { S.dark = parts.dark; S.orig.dark = parts.dark; }
-  if (parts.light !== undefined) { S.light = parts.light; S.orig.light = parts.light; }
+  for (const k of ["dark", "light"]) if (parts[k] !== undefined) {   // work in LF, remember CRLF so downloads match the repo
+    S.eol[k] = /\r\n/.test(parts[k]) ? "\r\n" : "\n";
+    S[k] = S.orig[k] = parts[k].replace(/\r\n/g, "\n");
+  }
   S.source = label || S.source;
   rescope();
   if (S.data) showApp();
@@ -505,19 +523,20 @@ function renderStatus() {
   $("#nFlairs").textContent = S.data.flairs.length;
   $("#nEvents").textContent = S.data.events.length;
   $("#nPromos").textContent = Object.keys(S.data.promoCodes).length;
+  $("#nAnn").textContent = S.data.announcements.filter(a => a.enabled).length + "/" + S.data.announcements.length;
 }
 
 /* ───────── tabs ───────── */
 function setTab(t) {
   S.tab = t;
   $$(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
-  ["shop", "events", "promos", "styles"].forEach(x => $("#tab-" + x).classList.toggle("hidden", x !== t));
+  ["shop", "events", "announce", "promos", "styles"].forEach(x => $("#tab-" + x).classList.toggle("hidden", x !== t));
   renderTab();
 }
 function renderAll() { renderStatus(); fillCatSelect(); renderTab(); }
 function renderTab() {
   if (!S.data) return;
-  ({ shop: renderShop, events: renderEvents, promos: renderPromos, styles: renderStyles })[S.tab]();
+  ({ shop: renderShop, events: renderEvents, announce: renderAnn, promos: renderPromos, styles: renderStyles })[S.tab]();
 }
 const categories = () => [...new Set(S.data.flairs.map(f => f.category || "Other"))];
 function fillCatSelect() {
@@ -603,6 +622,7 @@ $("#pvSeg").addEventListener("click", e => {
 
 /* ───────── flair editor ───────── */
 const fd = $("#flairDlg");
+let fdSaved = false;
 function openFlair(i) {
   S.editIdx = i;
   const f = i >= 0 ? S.data.flairs[i] : { cost: 499, value: "", category: S.cat || categories()[0] || "Badges", displayName: "", description: "" };
@@ -616,6 +636,9 @@ function openFlair(i) {
   $("#fTAmt").value = t.type === "flat" ? dollars(t.amount) : (t.amount ?? "");
   $("#fTTip").value = t.tooltip || "";
   $("#cssBuilder").open = i < 0;
+  CUR.snap = { dark: S.dark, light: S.light }; fdSaved = false;
+  $("#curCss").classList.toggle("hidden", i < 0);
+  if (i >= 0) { loadCssBoxes(); $("#curCss").open = true; }
   cbRender(); fdUpdate();
   fd.showModal();
 }
@@ -667,13 +690,63 @@ $("#flairForm").addEventListener("submit", e => {
     S.data.flairs.splice(at >= 0 ? at + 1 : S.data.flairs.length, 0, f);
   }
   S.data.flairs.forEach(x => { if (x.tariff === undefined) delete x.tariff; });
-  fd.close(); touch(); fillCatSelect(); renderShop(); renderStatus(); toast("Flair saved.");
+  fdSaved = true; fd.close(); touch(); fillCatSelect(); renderShop(); renderStatus(); toast("Flair saved.");
+});
+fd.addEventListener("close", () => {            // Cancel / Esc / ✕ discards CSS edits made while the editor was open
+  if (fdSaved || !CUR.snap) return;
+  if (S.dark !== CUR.snap.dark || S.light !== CUR.snap.light) { S.dark = CUR.snap.dark; S.light = CUR.snap.light; rescope(); touch(); renderShop(); }
 });
 $("#fDelete").onclick = () => {
   const f = S.data.flairs[S.editIdx];
   if (!confirm(`Delete "${f.displayName || f.value}"?`)) return;
-  S.data.flairs.splice(S.editIdx, 1); fd.close(); touch(); fillCatSelect(); renderShop(); renderStatus();
+  fdSaved = true; S.data.flairs.splice(S.editIdx, 1); fd.close(); touch(); fillCatSelect(); renderShop(); renderStatus();
 };
+
+/* current-CSS boxes inside the flair editor */
+function cssBlocks(src) {            // top-level rules with their positions (comments are skipped)
+  const out = []; let depth = 0, start = null, q = null;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (q) { if (c === q) q = null; continue; }
+    if (c === "/" && src[i + 1] === "*") { const e = src.indexOf("*/", i + 2); i = e < 0 ? src.length : e + 1; continue; }
+    if (c === '"' || c === "'") { q = c; continue; }
+    if (depth === 0 && start === null && !/\s/.test(c)) start = i;
+    if (c === "{") depth++;
+    else if (c === "}" && depth > 0 && --depth === 0) { out.push({ start, end: i + 1, text: src.slice(start, i + 1) }); start = null; }
+  }
+  return out;
+}
+function blocksFor(src, value) {
+  if (!value) return [];
+  const rx = new RegExp("\\." + rxEsc(value) + "(?![\\w-])");
+  return cssBlocks(src).filter(b => !b.text.startsWith("@") && rx.test(b.text.slice(0, b.text.indexOf("{"))));
+}
+const CUR = { value: "", spans: { dark: null, light: null }, snap: null };
+function loadCssBoxes() {
+  CUR.value = S.editIdx >= 0 ? S.data.flairs[S.editIdx].value : "";
+  CUR.spans = { dark: null, light: null };
+  $("#curCssVal").textContent = "." + CUR.value;
+  for (const [t, id] of [["dark", "#curDark"], ["light", "#curLight"]])
+    $(id).value = blocksFor(S[t], CUR.value).map(b => b.text).join("\n\n");
+}
+function commitCssBox(t, id) {
+  const text = $(id).value.replace(/\r\n/g, "\n"), sp = CUR.spans[t];
+  let src = S[t];
+  if (!sp) {
+    const blocks = blocksFor(src, CUR.value);
+    if (!blocks.length && !text.trim()) return;
+    for (const b of [...blocks].reverse()) src = src.slice(0, b.start) + src.slice(b.end);
+    if (blocks.length) { const at = blocks[0].start; src = src.slice(0, at) + text + src.slice(at); CUR.spans[t] = { start: at, end: at + text.length }; }
+    else { const at = src.length; src += "\n" + text + "\n"; CUR.spans[t] = { start: at + 1, end: at + 1 + text.length }; }
+  } else {
+    src = src.slice(0, sp.start) + text + src.slice(sp.end);
+    sp.end = sp.start + text.length;
+  }
+  S[t] = src;
+}
+function commitCssBoxes() { commitCssBox("dark", "#curDark"); commitCssBox("light", "#curLight"); rescope(); touch(); }
+let curT;
+$("#curCss").addEventListener("input", () => { clearTimeout(curT); curT = setTimeout(() => { commitCssBoxes(); fdUpdate(); renderShop(); }, 250); });
 
 /* CSS helper inside the flair editor */
 const CB = {
@@ -711,9 +784,10 @@ $("#cbApply").onclick = () => {
   const css = $("#cbOut").value.trim(), d = $("#cbDark").checked, l = $("#cbLight").checked;
   if (!css) return;
   if (!d && !l) return toast("Pick at least one stylesheet.");
+  if (S.editIdx >= 0) commitCssBoxes();
   if (d) S.dark = S.dark.replace(/\s*$/, "\n") + "\n" + css + "\n";
   if (l) S.light = S.light.replace(/\s*$/, "\n") + "\n" + css + "\n";
-  rescope(); touch(); fdUpdate(); renderShop(); toast("CSS appended.");
+  rescope(); touch(); if (S.editIdx >= 0) loadCssBoxes(); fdUpdate(); renderShop(); toast("CSS appended.");
 };
 
 /* ───────── bulk price ───────── */
@@ -782,6 +856,57 @@ $("#addEvent").onclick = () => {
   touch(); renderEvents(); renderStatus();
 };
 
+/* ───────── announcements ───────── */
+const ANN = { info: ["#1e6fd9", "#ffffff", "📢", "Info (blue)"], warning: ["#fdd835", "#1a1a1a", "⚠️", "Warning (yellow)"], success: ["#00C900", "#052b05", "🎉", "Good news (green)"] };
+function annStatus(a) {
+  if (!a.enabled) return ["gray", "Off"];
+  const now = new Date(), s = a.start ? new Date(a.start.replace(" ", "T")) : null, e = a.end ? new Date(a.end.replace(" ", "T")) : null;
+  if (s && now < s) return ["warn", "Scheduled"];
+  if (e && now > e) return ["gray", "Ended"];
+  return ["good", "Live"];
+}
+function renderAnn() {
+  const list = S.data.announcements;
+  $("#annList").innerHTML = list.length ? list.map((a, i) => {
+    const [bg, fg, icon] = ANN[a.type] || ANN.info, [cls, label] = annStatus(a);
+    return `<div class="panel" data-i="${i}">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" data-f="enabled" ${a.enabled ? "checked" : ""}> Show on site</label>
+        <span class="chip ${cls}">${label}</span><span class="spacer"></span>
+        <button class="btn sm" data-act="up" title="Move up">↑</button><button class="btn sm" data-act="down" title="Move down">↓</button>
+        <button class="btn sm danger" data-act="del">Delete</button>
+      </div>
+      <div style="background:${bg};color:${fg};padding:10px 14px;border-radius:8px;text-align:center;font-weight:bold;margin-bottom:12px;opacity:${a.enabled ? 1 : .45}">${icon} ${esc(a.text) || "<i>(empty announcement)</i>"}</div>
+      <label class="field">Message<textarea data-f="text" rows="2" maxlength="300">${esc(a.text)}</textarea></label>
+      <div class="row" style="margin-top:10px">
+        <label class="field">Style<select data-f="type">${Object.entries(ANN).map(([k, v]) => `<option value="${k}" ${a.type === k ? "selected" : ""}>${v[3]}</option>`).join("")}</select></label>
+        <label class="field">Start (optional)<input type="datetime-local" data-f="start" value="${toLocal(a.start)}"></label>
+        <label class="field">End (optional)<input type="datetime-local" data-f="end" value="${toLocal(a.end)}"></label>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:600;padding-bottom:8px"><input type="checkbox" data-f="dismissible" ${a.dismissible ? "checked" : ""}> Allow dismiss</label>
+      </div></div>`;
+  }).join("") : `<div class="empty">No announcements yet.</div>`;
+}
+$("#annList").addEventListener("change", e => {
+  const card = e.target.closest("[data-i]"), f = e.target.dataset.f; if (!card || !f) return;
+  const a = S.data.announcements[+card.dataset.i];
+  if (f === "enabled" || f === "dismissible") a[f] = e.target.checked;
+  else if (f === "start" || f === "end") { if (e.target.value) a[f] = fromLocal(e.target.value); else delete a[f]; }
+  else a[f] = e.target.value;
+  touch(); renderAnn(); renderStatus();
+});
+$("#annList").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const i = +b.closest("[data-i]").dataset.i, arr = S.data.announcements;
+  if (b.dataset.act === "del") { if (!confirm("Delete this announcement?")) return; arr.splice(i, 1); }
+  else { const j = i + (b.dataset.act === "up" ? -1 : 1); if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  touch(); renderAnn(); renderStatus();
+});
+$("#addAnn").onclick = () => {
+  S.data.announcements.push({ id: "a" + Date.now().toString(36), text: "", type: "info", enabled: false, dismissible: true });
+  touch(); renderAnn(); renderStatus();
+  const t = $("#annList [data-i]:last-child [data-f=text]"); if (t) t.focus();
+};
+
 /* ───────── promos ───────── */
 function renderPromos() {
   const ent = Object.entries(S.data.promoCodes), now = new Date();
@@ -847,7 +972,7 @@ $("#edSeg").addEventListener("click", e => { const b = e.target.closest("[data-e
 $("#stylePick").addEventListener("change", renderStylePv);
 
 /* ───────── downloads ───────── */
-function blobOf(key) { return key === "json" ? ser(S.data) : S[key]; }
+function blobOf(key) { return key === "json" ? ser(S.data) : S[key].replace(/\n/g, S.eol[key]); }
 function saveAs(name, data, type) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
@@ -855,10 +980,19 @@ function saveAs(name, data, type) {
 }
 function renderDl() {
   const d = dirtyMap();
-  $("#dlList").innerHTML = Object.keys(FILES).map(k => `<div class="filerow"><span class="nm mono">${FILES[k]}</span><span class="chip ${d[k] ? "warn" : "gray"}">${d[k] ? "changed" : "unchanged"}</span><button class="btn sm" data-dl="${k}">Download</button></div>`).join("");
+  $("#dlList").innerHTML = Object.keys(FILES).map(k => `<div class="filerow"><span class="nm mono">${FILES[k]}</span><span class="chip ${d[k] ? "warn" : "gray"}">${d[k] ? "changed" : "unchanged"}</span><button class="btn sm" data-copy="${k}" title="Copy the whole file to the clipboard">Copy</button><button class="btn sm" data-dl="${k}">Download</button></div>`).join("");
 }
 $("#dlBtn").onclick = () => { if (!S.data) return toast("Load the files first."); renderDl(); $("#dlDlg").showModal(); };
-$("#dlList").addEventListener("click", e => {
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const ta = Object.assign(document.createElement("textarea"), { value: text, style: "position:fixed;opacity:0" });
+  document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch {}
+  ta.remove(); return ok;
+}
+$("#dlList").addEventListener("click", async e => {
+  const c = e.target.closest("[data-copy]");
+  if (c) { const k = c.dataset.copy; toast((await copyText(blobOf(k))) ? `Copied ${FILES[k]} to the clipboard.` : "Couldn't copy — use Download instead."); return; }
   const b = e.target.closest("[data-dl]"); if (!b) return;
   const k = b.dataset.dl; saveAs(FILES[k], blobOf(k), k === "json" ? "application/json" : "text/css");
 });
