@@ -41,21 +41,21 @@
       "description": "Makes your username super small"
     },
     {
-      "cost": 300,
+      "cost": 100,
       "value": "cyanname",
       "category": "Name Colors",
       "displayName": "Neon Cyan Name",
       "description": "Electric cyan color for your username"
     },
     {
-      "cost": 300,
+      "cost": 100,
       "value": "hotpinkname",
       "category": "Name Colors",
       "displayName": "Hot Pink Name",
       "description": "Hot pink color for your username"
     },
     {
-      "cost": 550,
+      "cost": 350,
       "value": "goldname",
       "category": "Name Colors",
       "displayName": "Gold Name",
@@ -69,42 +69,42 @@
       "description": "Adds a subtle dark shadow effect to your username"
     },
     {
-      "cost": 300,
+      "cost": 100,
       "value": "redname",
       "category": "Name Colors",
       "displayName": "Red Name",
       "description": "Makes your username Red"
     },
     {
-      "cost": 300,
+      "cost": 100,
       "value": "orangename",
       "category": "Name Colors",
       "displayName": "Orange Name",
       "description": "Makes your username Orange"
     },
     {
-      "cost": 300,
+      "cost": 100,
       "value": "yellowname",
       "category": "Name Colors",
       "displayName": "Yellow Name",
       "description": "Makes your username Yellow"
     },
     {
-      "cost": 300,
+      "cost": 100,
       "value": "greenname",
       "category": "Name Colors",
       "displayName": "Green Name",
       "description": "Makes your username Green"
     },
     {
-      "cost": 300,
+      "cost": 100,
       "value": "bluename",
       "category": "Name Colors",
       "displayName": "Blue Name",
       "description": "Makes your username Blue"
     },
     {
-      "cost": 300,
+      "cost": 100,
       "value": "purplename",
       "category": "Name Colors",
       "displayName": "Purple Name",
@@ -118,42 +118,42 @@
       "description": "Makes your username colorful! :)"
     },
     {
-      "cost": 999,
+      "cost": 699,
       "value": "rednameglow",
       "category": "Name Glow Effects",
       "displayName": "Red Name Glow",
       "description": "Makes your username have a Red glow effect"
     },
     {
-      "cost": 999,
+      "cost": 699,
       "value": "orangenameglow",
       "category": "Name Glow Effects",
       "displayName": "Orange Name Glow",
       "description": "Makes your username have a Orange glow effect"
     },
     {
-      "cost": 999,
+      "cost": 699,
       "value": "yellownameglow",
       "category": "Name Glow Effects",
       "displayName": "Yellow Name Glow",
       "description": "Makes your username have a Yellow glow effect"
     },
     {
-      "cost": 999,
+      "cost": 699,
       "value": "greennameglow",
       "category": "Name Glow Effects",
       "displayName": "Green Name Glow",
       "description": "Makes your username have a Green glow effect"
     },
     {
-      "cost": 999,
+      "cost": 699,
       "value": "bluenameglow",
       "category": "Name Glow Effects",
       "displayName": "Blue Name Glow",
       "description": "Makes your username have a Blue glow effect"
     },
     {
-      "cost": 999,
+      "cost": 699,
       "value": "purplenameglow",
       "category": "Name Glow Effects",
       "displayName": "Purple Name Glow",
@@ -269,42 +269,42 @@
       }
     },
     {
-      "cost": 499,
+      "cost": 299,
       "value": "redmessagebg",
       "category": "Message Backgrounds",
       "displayName": "Basic Red Message BG",
       "description": "Makes the background of your messages Red"
     },
     {
-      "cost": 499,
+      "cost": 299,
       "value": "orangemessagebg",
       "category": "Message Backgrounds",
       "displayName": "Basic Orange Message BG",
       "description": "Makes the background of your messages Orange"
     },
     {
-      "cost": 499,
+      "cost": 299,
       "value": "yellowmessagebg",
       "category": "Message Backgrounds",
       "displayName": "Basic Yellow Message BG",
       "description": "Makes the background of your messages Yellow"
     },
     {
-      "cost": 499,
+      "cost": 299,
       "value": "greenmessagebg",
       "category": "Message Backgrounds",
       "displayName": "Basic Green Message BG",
       "description": "Makes the background of your messages Green"
     },
     {
-      "cost": 499,
+      "cost": 299,
       "value": "bluemessagebg",
       "category": "Message Backgrounds",
       "displayName": "Basic Blue Message BG",
       "description": "Makes the background of your messages Blue"
     },
     {
-      "cost": 499,
+      "cost": 299,
       "value": "purplemessagebg",
       "category": "Message Backgrounds",
       "displayName": "Basic Purple Message BG",
@@ -552,6 +552,19 @@
     "XJOSEPH48X": {
       "points": 1050,
       "expires": "2030-04-01 08:00"
+    },
+    "PRICECOMPENSATION": {
+      "points": 2000,
+      "expires": "2027-01-01 20:00"
     }
-  }
+  },
+  "announcements": [
+    {
+      "id": "amwzhyfi7",
+      "text": "Some prices have been lowered as a little compensation use promo code \"PRICECOMPENSATION\" before January 1, 2026 at 8:00 PM EST to receive $20.00 :P",
+      "type": "info",
+      "enabled": true,
+      "dismissible": false
+    }
+  ]
 }
