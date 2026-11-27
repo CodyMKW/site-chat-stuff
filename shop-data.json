@@ -269,6 +269,32 @@
       }
     },
     {
+      "cost": 599,
+      "value": "mushroombadge",
+      "category": "Badges",
+      "displayName": "Mushroom Badge",
+      "description": "Adds a bouncing 🍄 next to your username"
+    },
+    {
+      "cost": 499,
+      "value": "nekobadge",
+      "category": "Badges",
+      "displayName": "Neko Badge",
+      "description": "Adds a little cat next to your name"
+    },
+    {
+      "cost": 1999,
+      "value": "crownbadge",
+      "category": "Badges",
+      "displayName": "Crown Badge",
+      "description": "Adds a 👑 next to your username",
+      "tariff": {
+        "type": "percent",
+        "amount": 30,
+        "tooltip": "Royal import tax — Princess Peach insists."
+      }
+    },
+    {
       "cost": 299,
       "value": "redmessagebg",
       "category": "Message Backgrounds",
@@ -406,6 +432,20 @@
       "description": "Soft pink-to-lavender gradient on your messages"
     },
     {
+      "cost": 999,
+      "value": "retrogridbg",
+      "category": "Message Backgrounds",
+      "displayName": "Synthwave Message BG",
+      "description": "Neon sunset gradient with a pink glow"
+    },
+    {
+      "cost": 499,
+      "value": "sakurabg",
+      "category": "Message Backgrounds",
+      "displayName": "Sakura Message BG",
+      "description": "Soft cherry-blossom pink gradient on your messages"
+    },
+    {
       "cost": 75000,
       "value": "upsidedown",
       "category": "Message Effects",
@@ -423,13 +463,6 @@
       "category": "Message Effects",
       "displayName": "Typewriter Effect",
       "description": "Makes all your messages have a typewriter effect when you send them"
-    },
-    {
-      "cost": 6500,
-      "value": "glitchy",
-      "category": "Message Effects",
-      "displayName": "Glitch Effect",
-      "description": "Makes all your messages have a glitch effect"
     },
     {
       "cost": 7500,
@@ -496,6 +529,20 @@
       }
     },
     {
+      "cost": 5500,
+      "value": "slideineffect",
+      "category": "Message Effects",
+      "displayName": "Slide-In Effect",
+      "description": "Your messages slide in from the side when they appear"
+    },
+    {
+      "cost": 4500,
+      "value": "neonborder",
+      "category": "Message Effects",
+      "displayName": "Neon Border Effect",
+      "description": "A pulsing cyan-to-magenta neon border on your messages"
+    },
+    {
       "cost": 5999,
       "value": "codybundle",
       "category": "Bundles",
@@ -541,6 +588,18 @@
         "type": "percent",
         "amount": 35,
         "tooltip": "35% encryption fee — we had to decrypt your payment."
+      }
+    },
+    {
+      "cost": 3999,
+      "value": "nekobundle",
+      "category": "Bundles",
+      "displayName": "Neko Bundle",
+      "description": "Bundle includes: Pink name, Neko badge, and Sakura Message BG!",
+      "tariff": {
+        "type": "percent",
+        "amount": 20,
+        "tooltip": "20% cat tax — nine lives aren't free."
       }
     }
   ],
