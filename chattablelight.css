@@ -654,18 +654,12 @@ code {
   direction: rtl;
 }
 .allMessages:has(.typewriter) > .msgBody {
-  overflow: hidden;
-  white-space: nowrap;
-  border-right: 0.15em solid orange;
-  animation: typing 3s steps(20, end), blink 0.75s step-end infinite;
+  animation: typing 2.5s steps(30, end) both;
 }
 @keyframes typing {
-  from { width: 0 }
-  to { width: 100% }
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
-
-@keyframes blink {
-  50% { border-color: transparent }
 }
 .allMessages:has(.glitchy) > .msgBody {
   text-shadow: 1px 0 red, -1px 0 blue;
@@ -835,3 +829,52 @@ code {
   text-shadow: 1px 0 red, -1px 0 blue;
   animation: glitch 0.3s infinite;
 }
+
+/* ───────── Flair polish ───────── */
+/* Image-pattern message backgrounds: darken the tile a little so text stays readable */
+.allMessages:has(.mariokart8),
+.allMessages:has(.splatoon),
+.allMessages:has(.animalcrossing),
+.allMessages:has(.galaxybg),
+.allMessages:has(.minecraftbg),
+.allMessages:has(.zeldabg),
+.allMessages:has(.codybundle),
+.allMessages:has(.splatoonbundle),
+.allMessages:has(.galaxybundle) {
+  box-shadow: inset 0 0 0 999px rgba(0, 0, 0, 0.38), 1px 1px 3px #000;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9);
+}
+.allMessages:has(.mariokart8) { font-family: 'Trebuchet MS', Verdana, sans-serif; font-style: italic; font-weight: bold; }
+.allMessages:has(.splatoon), .allMessages:has(.splatoonbundle) { font-family: 'Arial Black', Impact, sans-serif; font-weight: 800; letter-spacing: 0.02em; }
+.allMessages:has(.animalcrossing), .allMessages:has(.codybundle) { font-family: 'Trebuchet MS', 'Comic Sans MS', sans-serif; font-size: 15px; }
+.allMessages:has(.zeldabg) { font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
+.allMessages:has(.minecraftbg) { font-weight: bold; }
+
+/* Basic colored message backgrounds: richer shades with matching text */
+.allMessages:has(.redmessagebg)    { background-color: #d32f2f; color: #fff !important; }
+.allMessages:has(.orangemessagebg) { background-color: #fb8c00; color: #1a1a1a !important; }
+.allMessages:has(.yellowmessagebg) { background-color: #fdd835; color: #1a1a1a !important; }
+.allMessages:has(.greenmessagebg)  { background-color: #2e9e3f; color: #fff !important; }
+.allMessages:has(.bluemessagebg)   { background-color: #1e6fd9; color: #fff !important; }
+.allMessages:has(.purplemessagebg) { background-color: #8e3bb8; color: #fff !important; }
+
+/* Golden: shiny border and glow */
+.allMessages:has(.golden) { border-color: #AA771C; box-shadow: 0 0 12px rgba(255, 215, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.6); font-weight: bold; }
+
+/* Checkered: readable text on black/white squares */
+.allMessages:has(.checkeredbg) { color: #fff; font-weight: bold; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 4px #000; }
+
+/* Matrix: subtle scanlines */
+.allMessages:has(.matrixbg), .allMessages:has(.hackerbundle) { background-image: repeating-linear-gradient(0deg, rgba(0, 255, 65, 0.07) 0, rgba(0, 255, 65, 0.07) 1px, transparent 1px, transparent 3px); border-color: #00FF41; }
+
+/* Hacker bundle: only the message text glitches (not the whole box) */
+.allMessages:has(.hackerbundle) { box-shadow: 0 0 10px rgba(0, 255, 65, 0.35); }
+
+/* Light theme: pale name colors need darker shades to be readable on white */
+.cyanname { color: #00a3b4; }
+.yellowname { color: #c9a100; }
+.goldname { color: #c28a00; }
+.hackerbundle { color: #00a3b4; }
+.galaxybundle { color: #FFD700; }
+.yellownameglow { color: #d4a900; }
+.shadowname { text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.55); }
