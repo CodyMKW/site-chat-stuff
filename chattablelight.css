@@ -878,3 +878,61 @@ code {
 .galaxybundle { color: #FFD700; }
 .yellownameglow { color: #d4a900; }
 .shadowname { text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.55); }
+
+.nekobundle { color: #ff8fc0; }
+.nekobundle:after {
+  content: '🐱';
+  display: inline-block;
+  animation: bounce 1s infinite;
+  margin-left: 3px;
+}
+.allMessages:has(.nekobundle) {
+  background: linear-gradient(135deg, #ffe3ee, #ffc2d9 50%, #f7a8c8);
+  color: #4a1830;
+}
+
+.allMessages:has(.slideineffect) {
+  animation: slideIn 0.5s ease-out;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-30px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.allMessages:has(.neonborder) {
+  animation: neonPulse 2s ease-in-out infinite alternate;
+}
+@keyframes neonPulse {
+  from { border-color: #0ff; box-shadow: 0 0 4px #0ff, 0 0 8px rgba(0, 255, 255, 0.5); }
+  to   { border-color: #f0f; box-shadow: 0 0 10px #f0f, 0 0 20px rgba(255, 0, 255, 0.5); }
+}
+
+.allMessages:has(.retrogridbg) {
+  background: linear-gradient(180deg, #1a0033 0%, #3b0a69 55%, #ff3c9e 100%);
+  color: #fff;
+  text-shadow: 0 0 6px #ff3c9e;
+  border-color: #ff3c9e;
+  box-shadow: 0 0 10px rgba(255, 60, 158, 0.5);
+}
+
+.allMessages:has(.sakurabg) {
+  background: linear-gradient(135deg, #ffe3ee, #ffc2d9 50%, #f7a8c8);
+  color: #4a1830;
+}
+
+.mushroombadge:after {
+  content: '🍄';
+  display: inline-block;
+  animation: bounce 1s infinite;
+  margin-left: 3px;
+}
+
+.nekobadge:after {
+  content: '🐱';
+  margin-right: 0.3em;
+}
+
+.crownbadge:after {
+  content: '👑';
+  margin-right: 0.3em;
+}
