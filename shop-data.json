@@ -543,6 +543,13 @@
       "description": "A pulsing cyan-to-magenta neon border on your messages"
     },
     {
+      "cost": 6599,
+      "value": "glitchy",
+      "category": "Message Effects",
+      "displayName": "Glitch Effect",
+      "description": "Makes all your messages have a glitch effect"
+    },
+    {
       "cost": 5999,
       "value": "codybundle",
       "category": "Bundles",

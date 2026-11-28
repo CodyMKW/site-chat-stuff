@@ -927,3 +927,13 @@ code {
   content: '👑';
   margin-right: 0.3em;
 }
+
+.allMessages:has(.glitchymessage) > .msgBody {
+  text-shadow: 1px 0 red, -1px 0 blue;
+  animation: glitch 0.3s infinite;
+}
+
+.allMessages:has(.glitchy) > .msgBody {
+  text-shadow: 1px 0 red, -1px 0 blue;
+  animation: glitch 0.3s infinite;
+}
