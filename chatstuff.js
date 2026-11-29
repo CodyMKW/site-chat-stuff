@@ -171,6 +171,58 @@ function showMessage(el, duration = 2000) {
     el._hideTimer = setTimeout(() => el.style.display = "none", duration);
 }
 
+// Category tabs for the flair shop — shows one category at a time instead of one long list.
+function buildShopTabs(flairOptions) {
+    if (!document.getElementById("flair-tabs-style")) {
+        const style = document.createElement("style");
+        style.id = "flair-tabs-style";
+        style.textContent = `
+            .flair-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+            .flair-tab { cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: bold; opacity: .8; }
+            .flair-tab:hover { opacity: 1; }
+            .flair-tab[aria-selected="true"] { background: #00C900; border-color: #00C900; color: #052b05; opacity: 1; }
+            .flair-tab .flair-tab-count { font-weight: normal; font-size: .85em; margin-left: 4px; opacity: .8; }
+            .flair-category[hidden] { display: none; }
+            .flair-category > legend { display: none; }
+        `;
+        document.head.appendChild(style);
+    }
+
+    const panels = [...flairOptions.querySelectorAll("fieldset.flair-category")];
+    if (panels.length < 2) return;
+
+    let saved = null;
+    try { saved = localStorage.getItem("flairShopTab"); } catch {}
+
+    const bar = document.createElement("div");
+    bar.className = "flair-tabs";
+    bar.setAttribute("role", "tablist");
+
+    const select = (name) => {
+        panels.forEach(p => { p.hidden = p.dataset.category !== name; });
+        bar.querySelectorAll(".flair-tab").forEach(b => b.setAttribute("aria-selected", b.dataset.category === name));
+        try { localStorage.setItem("flairShopTab", name); } catch {}
+    };
+
+    panels.forEach(p => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "flair-tab";
+        btn.setAttribute("role", "tab");
+        btn.dataset.category = p.dataset.category;
+        btn.textContent = p.dataset.category;
+        const count = document.createElement("span");
+        count.className = "flair-tab-count";
+        count.textContent = `(${p.querySelectorAll(".flair-item").length})`;
+        btn.appendChild(count);
+        btn.addEventListener("click", () => select(p.dataset.category));
+        bar.appendChild(btn);
+    });
+
+    flairOptions.insertBefore(bar, flairOptions.firstChild);
+    select(panels.some(p => p.dataset.category === saved) ? saved : panels[0].dataset.category);
+}
+
 async function initFlairShop() {
     let points = parseInt(localStorage.getItem("userPoints")) || 0;
     let ownedFlairs = JSON.parse(localStorage.getItem("ownedFlairs")) || [];
@@ -292,8 +344,12 @@ setInterval(async () => {
             fieldset.appendChild(container);
         });
 
+        fieldset.className = "flair-category";
+        fieldset.dataset.category = category;
         flairOptions.appendChild(fieldset);
     }
+
+    buildShopTabs(flairOptions);
 
     const checkboxes = flairOptions.querySelectorAll("input[type='checkbox']");
 
