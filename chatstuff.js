@@ -587,7 +587,9 @@ setInterval(async () => {
             container.classList.toggle("purchased", ownedFlairs.includes(flair));
             checkbox.checked = false;
             if (!costText) return;
-            if (flairInfo?.tariff) {
+            if (cost === 0) {
+                costText.textContent = "FREE";
+            } else if (flairInfo?.tariff) {
                 costText.innerHTML = `<span style="text-decoration:line-through;opacity:0.6">${formatCurrency(originalCost)}</span> → <strong>${formatCurrency(cost)}</strong>`;
             } else {
                 costText.textContent = formatCurrency(cost);

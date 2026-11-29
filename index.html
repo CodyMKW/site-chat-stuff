@@ -256,7 +256,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:30px 0 50px
     </div>
     <div class="two">
       <label class="field">Category<input id="fCat" list="catList" placeholder="Badges"><datalist id="catList"></datalist></label>
-      <label class="field">Base price ($)<input id="fCost" type="number" min="0" step="0.01" placeholder="5.99"></label>
+      <label class="field">Base price ($) — 0 makes it free<input id="fCost" type="number" min="0" step="0.01" placeholder="5.99"></label>
     </div>
     <label class="field">Description<input id="fDesc" placeholder="Adds a bouncing 🔥 after your username"></label>
     <div class="row">
@@ -356,6 +356,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:30px 0 50px
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const priceLabel = c => Number(c) === 0 ? "FREE" : money(c);
 const money = c => "$" + ((Number(c) || 0) / 100).toFixed(2);          // same as formatCurrency() in chatstuff.js
 const toCents = v => Math.round(parseFloat(v) * 100);
 const dollars = c => ((Number(c) || 0) / 100).toFixed(2);
@@ -576,7 +577,7 @@ function renderShop() {
           <p class="desc">${esc(f.description || "")}</p>
           <div class="price-row">
             <label class="money" title="Base price"><span>$</span><input type="number" min="0" step="0.01" value="${dollars(f.cost)}" data-act="price" aria-label="Base price for ${esc(f.displayName || f.value)}"></label>
-            <span class="final">${t ? `<span class="tariff" title="${esc(t.tooltip || "")}">${t.type === "percent" ? "+" + esc(t.amount) + "%" : "+" + money(t.amount)} tariff</span> → <b>${money(fin)}</b>` : `shop price <b>${money(fin)}</b>`}</span>
+            <span class="final">${t ? `<span class="tariff" title="${esc(t.tooltip || "")}">${t.type === "percent" ? "+" + esc(t.amount) + "%" : "+" + money(t.amount)} tariff</span> → <b>${priceLabel(fin)}</b>` : `shop price <b>${priceLabel(fin)}</b>`}</span>
           </div>
           ${f.limited ? (ls => ls ? `<div><span class="chip ${ls[0]}" title="Limited-time availability">⏳ ${esc(ls[1])}</span></div>` : "")(limitedStatus(f)) : ""}
           ${missing ? `<div><span class="chip warn" title="No .${esc(f.value)} rule in ${!hasClass(S.dark, f.value) ? "chattable.css" : "chattablelight.css"}">⚠ missing CSS</span></div>` : ""}
@@ -632,6 +633,13 @@ $("#pvSeg").addEventListener("click", e => {
 /* ───────── flair editor ───────── */
 const fd = $("#flairDlg");
 let fdSaved = false;
+let fdBase = "";
+const fdSnapshot = () => JSON.stringify($$("#flairForm input, #flairForm textarea, #flairForm select").map(e => e.type === "checkbox" ? e.checked : e.value));
+const fdDirty = () => fdBase !== "" && fdSnapshot() !== fdBase;
+function requestCloseFlair() {                    // ask first if there are unsaved changes
+  if (fdDirty() && !confirm("Discard your changes to this flair?")) return;
+  fd.close();
+}
 function openFlair(i) {
   S.editIdx = i;
   const f = i >= 0 ? S.data.flairs[i] : { cost: 499, value: "", category: S.cat || categories()[0] || "Badges", displayName: "", description: "" };
@@ -655,6 +663,7 @@ function openFlair(i) {
   $("#curCss").classList.toggle("hidden", i < 0);
   if (i >= 0) { loadCssBoxes(); $("#curCss").open = true; }
   cbRender(); fdUpdate();
+  fdBase = fdSnapshot();
   fd.showModal();
 }
 function readFlairForm() {
@@ -722,7 +731,7 @@ function fdUpdate() {
   const tt = $("#fTType").value;
   $("#fTAmtWrap").classList.toggle("hidden", !tt); $("#fTTipWrap").classList.toggle("hidden", !tt);
   $("#fTAmtWrap").firstChild.textContent = tt === "flat" ? "Tariff amount ($)" : "Tariff amount (%)";
-  $("#fFinal").innerHTML = f.cost >= 0 ? (f.tariff && f.tariff.amount >= 0 ? `Base <b>${money(f.cost)}</b> → shop price <b>${money(finalCost(f))}</b>` : `Shop price <b>${money(f.cost)}</b>`) : "";
+  $("#fFinal").innerHTML = f.cost >= 0 ? (f.tariff && f.tariff.amount >= 0 ? `Base <b>${money(f.cost)}</b> → shop price <b>${priceLabel(finalCost(f))}</b>` : `Shop price <b>${priceLabel(f.cost)}</b>`) : "";
   const { errs, warns } = fdValidate(f);
   $("#fMsgs").innerHTML = errs.map(m => `<div class="msg bad">${esc(m)}</div>`).join("") + warns.map(m => `<div class="msg warn">${esc(m)}</div>`).join("");
 }
@@ -741,7 +750,9 @@ $("#flairForm").addEventListener("submit", e => {
   S.data.flairs.forEach(x => { if (x.tariff === undefined) delete x.tariff; if (x.limited === undefined) delete x.limited; });
   fdSaved = true; fd.close(); touch(); fillCatSelect(); renderShop(); renderStatus(); toast("Flair saved.");
 });
-fd.addEventListener("close", () => {            // Cancel / Esc / ✕ discards CSS edits made while the editor was open
+fd.addEventListener("cancel", e => { if (fdDirty() && !confirm("Discard your changes to this flair?")) e.preventDefault(); });   // Esc key
+fd.addEventListener("close", () => {
+  fdBase = "";            // Cancel / Esc / ✕ discards CSS edits made while the editor was open
   if (fdSaved || !CUR.snap) return;
   if (S.dark !== CUR.snap.dark || S.light !== CUR.snap.light) { S.dark = CUR.snap.dark; S.light = CUR.snap.light; rescope(); touch(); renderShop(); }
 });
@@ -1076,11 +1087,14 @@ $("#dlZip").onclick = () => {
 
 /* ───────── wiring ───────── */
 function closeAll() { $$("dialog[open]").forEach(d => d.close()); }
+let downTarget = null;
+document.addEventListener("mousedown", e => { downTarget = e.target; });
 document.addEventListener("click", e => {
-  if (e.target.closest("[data-close]")) e.target.closest("dialog").close();
+  const closeDlg = d => d.id === "flairDlg" ? requestCloseFlair() : d.close();
+  if (e.target.closest("[data-close]")) closeDlg(e.target.closest("dialog"));
   else if (e.target.closest("[data-open-files]")) $("#fileIn").click();
   else if (e.target.closest("[data-open-npoint]")) importNpoint();
-  else if (e.target.tagName === "DIALOG") e.target.close();   // click on backdrop
+  else if (e.target.tagName === "DIALOG" && downTarget === e.target) closeDlg(e.target);   // click on the backdrop (not a drag that ended there)
 });
 $("#fileIn").addEventListener("change", e => { openFiles([...e.target.files]); e.target.value = ""; });
 $("#openBtn").onclick = () => $("#openDlg").showModal();
