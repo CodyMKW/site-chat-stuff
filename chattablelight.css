@@ -946,3 +946,9 @@ code {
   text-shadow: 1px 0 red, -1px 0 blue;
   animation: glitch 0.3s infinite;
 }
+
+.santabadge:after {
+  content: '🧑🏻‍🎄';
+  display: inline-block;
+  margin-left: 3px;
+}

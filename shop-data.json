@@ -296,6 +296,17 @@
       }
     },
     {
+      "cost": 0,
+      "value": "santabadge",
+      "category": "Badges",
+      "displayName": "Santa Badge",
+      "description": "Adds a little Santa (🧑🏻‍🎄)  by your merry Christmas !!  :D",
+      "limited": {
+        "start": "12-01 00:00",
+        "end": "12-31 23:59"
+      }
+    },
+    {
       "cost": 299,
       "value": "redmessagebg",
       "category": "Message Backgrounds",
