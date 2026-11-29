@@ -1,7 +1,8 @@
 {
   "settings": {
     "baseEarn": 50,
-    "presenceBonus": 350
+    "presenceBonus": 350,
+    "josephPresenceBonus": 350
   },
   "events": [
     {

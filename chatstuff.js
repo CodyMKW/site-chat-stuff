@@ -44,6 +44,31 @@ function animatePoints(display, from, to) {
     requestAnimationFrame(update);
 }
 
+const PRESENCE_API = "https://nxapi-presence.fancy.org.uk/api/presence/";
+const PRESENCE_PLAYERS = [
+    { who: "Cody",   id: "644cd5195d154bd5", setting: "presenceBonus",       fallback: 50 },
+    { who: "Joseph", id: "81eb59c44c80e6d9", setting: "josephPresenceBonus", fallback: null }   // null = same as Cody's bonus
+];
+
+// Returns [{ who, game, bonus }] for everyone who is online and playing a game right now.
+async function getPlayingFriends(data) {
+    const results = await Promise.all(PRESENCE_PLAYERS.map(async p => {
+        try {
+            const res = await fetch(`${PRESENCE_API}${p.id}?include-splatoon3=1`);
+            const presence = (await res.json())?.friend?.presence;
+            const game = presence?.game?.name;
+            if (presence?.state !== "ONLINE" || !game) return null;
+            const codyBonus = Number.isFinite(data.settings?.presenceBonus) ? data.settings.presenceBonus : 50;
+            const own = data.settings?.[p.setting];
+            return { who: p.who, game, bonus: Number.isFinite(own) ? own : codyBonus };
+        } catch {
+            console.error(`Failed to fetch presence data for ${p.who}`);
+            return null;
+        }
+    }));
+    return results.filter(Boolean);
+}
+
 async function getEventBonus(data) {
     const now = new Date();
     const baseEarn = Number.isFinite(data.settings?.baseEarn) ? data.settings.baseEarn : 100;
@@ -62,37 +87,25 @@ async function getEventBonus(data) {
         }
     }
 
-    const presenceBonusAmount = Number.isFinite(data.settings?.presenceBonus) ? data.settings.presenceBonus : 50;
-    let presenceBonus = 0;
-    let playingGame = null;
-
-    try {
-        const res = await fetch("https://nxapi-presence.fancy.org.uk/api/presence/644cd5195d154bd5?include-splatoon3=1");
-        const presenceData = await res.json();
-        const state = presenceData?.friend?.presence?.state;
-        const game = presenceData?.friend?.presence?.game?.name;
-        if (state === "ONLINE" && game) {
-            playingGame = game;
-            presenceBonus = presenceBonusAmount;
-        }
-    } catch {
-        console.error("Failed to fetch presence data");
-    }
+    // Presence bonuses stack: one for Cody and one for Joseph, each when online and playing a game
+    const players = await getPlayingFriends(data);
+    const presenceBonus = players.reduce((sum, p) => sum + p.bonus, 0);
+    const playText = players.map(p => `${p.who} is playing ${p.game}`).join(" and ");
 
     const eventMsg = document.getElementById("event-message");
     const eventText = document.getElementById("event-text");
 
-    if (eventActive && playingGame) {
+    if (eventActive && players.length) {
         if (eventMsg) eventMsg.style.display = "block";
-        if (eventText) eventText.textContent = `🔥 ${eventName}! Earn ${formatCurrency(totalPoints)}/3 min + 🎮 Cody is playing ${playingGame}! Bonus +${formatCurrency(presenceBonus)}/3 min! 🔥`;
+        if (eventText) eventText.textContent = `🔥 ${eventName}! Earn ${formatCurrency(totalPoints)}/3 min + 🎮 ${playText}! Bonus +${formatCurrency(presenceBonus)}/3 min! 🔥`;
         return totalPoints + presenceBonus;
     } else if (eventActive) {
         if (eventMsg) eventMsg.style.display = "block";
         if (eventText) eventText.textContent = `🔥 Event Active: ${eventName}! Earn ${formatCurrency(totalPoints)} per 3 minutes! 🔥`;
         return totalPoints;
-    } else if (playingGame) {
+    } else if (players.length) {
         if (eventMsg) eventMsg.style.display = "block";
-        if (eventText) eventText.textContent = `🎮 Cody is playing ${playingGame}! Bonus event active — earn ${formatCurrency(totalPoints + presenceBonus)} per 3 minutes!`;
+        if (eventText) eventText.textContent = `🎮 ${playText}! Bonus event active — earn ${formatCurrency(totalPoints + presenceBonus)} per 3 minutes!`;
         return totalPoints + presenceBonus;
     } else {
         if (eventMsg) eventMsg.style.display = "none";
@@ -301,17 +314,8 @@ setInterval(async () => {
         }
     }
 
-    // Also check presence bonus
-    let presenceActive = false;
-    try {
-        const res = await fetch("https://nxapi-presence.fancy.org.uk/api/presence/644cd5195d154bd5?include-splatoon3=1");
-        const presenceData = await res.json();
-        if (presenceData?.friend?.presence?.state === "ONLINE" && presenceData?.friend?.presence?.game?.name) {
-            presenceActive = true;
-        }
-    } catch {
-        // silently ignore
-    }
+    // Also check presence bonuses (Cody and Joseph)
+    const presenceActive = (await getPlayingFriends(freshData)).length > 0;
 
     if (!anyActive && !presenceActive) {
         const eventMsg = document.getElementById("event-message");

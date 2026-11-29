@@ -194,10 +194,11 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:30px 0 50px
       <p class="hint">Events change how much money everyone earns every 3 minutes while the event is running. Amounts are what a user gets per 3 minutes (the file calls it <code>pointsPerMinute</code>; it's stored in cents, so 600 = $6.00).</p>
       <div class="panel" style="margin-bottom:14px">
         <b>Normal earning rates</b>
-        <p class="hint" style="margin:4px 0 10px">What everyone earns every 3 minutes when no event is running, and the extra bonus while Cody is online playing a game. Event amounts below replace the normal rate while active; the game bonus stacks on top.</p>
+        <p class="hint" style="margin:4px 0 10px">What everyone earns every 3 minutes when no event is running, plus a bonus while Cody and/or Joseph is online playing a game. If both are playing, both bonuses are added. Event amounts below replace the normal rate while active; the game bonuses stack on top.</p>
         <div class="row">
           <label class="field">Normal rate per 3 min ($)<input type="number" min="0" step="0.01" id="setBase"></label>
-          <label class="field">Playing-a-game bonus per 3 min ($)<input type="number" min="0" step="0.01" id="setPresence"></label>
+          <label class="field">Cody playing a game — bonus per 3 min ($)<input type="number" min="0" step="0.01" id="setPresence"></label>
+          <label class="field">Joseph playing a game — bonus per 3 min ($)<input type="number" min="0" step="0.01" id="setJoseph"></label>
         </div>
       </div>
       <div style="margin-bottom:12px"><button class="btn primary" id="addEvent">+ Add event</button></div>
@@ -444,6 +445,7 @@ function setLoaded(parts, label) {
     if (!d || typeof d !== "object" || !Array.isArray(d.flairs)) throw new Error("That JSON doesn't have a \"flairs\" list.");
     d.events = d.events || []; d.promoCodes = d.promoCodes || {};
     d.settings = { baseEarn: 100, presenceBonus: 50, ...(d.settings || {}) };
+    if (!Number.isFinite(d.settings.josephPresenceBonus)) d.settings.josephPresenceBonus = d.settings.presenceBonus;
     d.announcements = Array.isArray(d.announcements) ? d.announcements : [];
     if (Object.keys(d)[0] !== "settings") { const { settings, ...rest } = d; Object.keys(d).forEach(k => delete d[k]); Object.assign(d, { settings }, rest); }
     S.data = d; S.orig.json = ser(d);
@@ -819,7 +821,7 @@ function evStatus(ev) {
 }
 function renderEvents() {
   const ev = S.data.events;
-  $("#setBase").value = dollars(S.data.settings.baseEarn); $("#setPresence").value = dollars(S.data.settings.presenceBonus);
+  $("#setBase").value = dollars(S.data.settings.baseEarn); $("#setPresence").value = dollars(S.data.settings.presenceBonus); $("#setJoseph").value = dollars(S.data.settings.josephPresenceBonus);
   $("#eventList").innerHTML = ev.length ? ev.map((x, i) => {
     const [cls, label] = evStatus(x);
     return `<div class="panel" data-i="${i}"><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="chip ${cls}">${label}</span><span class="final">earns <b>${money(x.pointsPerMinute)}</b> per 3 min</span><span class="spacer"></span><button class="btn sm danger" data-act="del">Delete</button></div>
@@ -844,7 +846,7 @@ $("#eventList").addEventListener("click", e => {
   const i = +b.closest("[data-i]").dataset.i;
   if (confirm(`Delete event "${S.data.events[i].name}"?`)) { S.data.events.splice(i, 1); touch(); renderEvents(); renderStatus(); }
 });
-[["setBase", "baseEarn"], ["setPresence", "presenceBonus"]].forEach(([id, key]) => $("#" + id).addEventListener("change", e => {
+[["setBase", "baseEarn"], ["setPresence", "presenceBonus"], ["setJoseph", "josephPresenceBonus"]].forEach(([id, key]) => $("#" + id).addEventListener("change", e => {
   const c = toCents(e.target.value);
   if (!(c >= 0)) { toast("Enter an amount ≥ $0.00."); return renderEvents(); }
   S.data.settings[key] = c; touch(); renderEvents();
