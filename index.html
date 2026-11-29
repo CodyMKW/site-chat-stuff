@@ -269,7 +269,8 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:30px 0 50px
       <label class="field">Limited time: available from (optional)<input id="fLFrom" type="datetime-local"></label>
       <label class="field">Available until (optional)<input id="fLTo" type="datetime-local"></label>
     </div>
-    <label class="field">Shop notice (optional)<input id="fLLabel" placeholder="⏳ Limited time"><small>Shown as a yellow tag on the item in the shop, with the end time added automatically. Leave both dates empty for a permanent item that just has a notice (e.g. "🆕 New!"). Outside its dates an item is hidden from the shop, but people who already bought it keep it.</small></label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="fLRepeat"> Repeat every year (ignore the year — e.g. a Christmas item that returns each December)</label>
+    <label class="field">Shop notice (optional)<input id="fLLabel" placeholder="⏳ Limited time"><small>With "Repeat every year" the window comes back every year and may cross New Year (e.g. Dec 20 → Jan 5); one date alone means "from then to the end of the year" or "from Jan 1 until then". Shown as a yellow tag on the item in the shop, with the end time added automatically. Leave both dates empty for a permanent item that just has a notice (e.g. "🆕 New!"). Outside its dates an item is hidden from the shop, but people who already bought it keep it.</small></label>
     <div id="fMsgs" style="display:flex;flex-direction:column;gap:8px"></div>
 
     <details id="cssBuilder">
@@ -644,7 +645,11 @@ function openFlair(i) {
   $("#fTAmt").value = t.type === "flat" ? dollars(t.amount) : (t.amount ?? "");
   $("#fTTip").value = t.tooltip || "";
   const lim = f.limited || {};
-  $("#fLFrom").value = toLocal(lim.start); $("#fLTo").value = toLocal(lim.end); $("#fLLabel").value = lim.label || "";
+  const yearless = s => s && !/^\d{4}-/.test(s);
+  const withYear = s => s ? toLocal(yearless(s) ? new Date().getFullYear() + "-" + s : s) : "";
+  $("#fLFrom").value = withYear(lim.start); $("#fLTo").value = withYear(lim.end);
+  $("#fLRepeat").checked = yearless(lim.start) || yearless(lim.end);
+  $("#fLLabel").value = lim.label || "";
   $("#cssBuilder").open = i < 0;
   CUR.snap = { dark: S.dark, light: S.light }; fdSaved = false;
   $("#curCss").classList.toggle("hidden", i < 0);
@@ -661,15 +666,37 @@ function readFlairForm() {
     if ($("#fTTip").value.trim()) f.tariff.tooltip = $("#fTTip").value.trim();
   }
   const lf = $("#fLFrom").value, lt = $("#fLTo").value, ll = $("#fLLabel").value.trim();
-  if (lf || lt || ll) { f.limited = {}; if (lf) f.limited.start = fromLocal(lf); if (lt) f.limited.end = fromLocal(lt); if (ll) f.limited.label = ll; }
+  const rep = $("#fLRepeat").checked, fix = v => rep ? fromLocal(v).slice(5) : fromLocal(v);   // repeating → drop "YYYY-"
+  if (lf || lt || ll) { f.limited = {}; if (lf) f.limited.start = fix(lf); if (lt) f.limited.end = fix(lt); if (ll) f.limited.label = ll; }
   return f;
+}
+const fmtShort = d => d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+function parseWhen(s, isEnd) {
+  const m = String(s).trim().match(/^(?:(\d{4})-)?(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);
+  return m ? { y: m[1] ? +m[1] : null, mo: +m[2], d: +m[3], h: m[4] !== undefined ? +m[4] : (isEnd ? 23 : 0), mi: m[5] !== undefined ? +m[5] : (isEnd ? 59 : 0) } : null;
+}
+const whenToDate = (p, y) => new Date(p.y ?? y, p.mo - 1, p.d, p.h, p.mi);
+function limitedWindows(l, Y) {      // same rules as chatstuff.js
+  const S = l.start ? parseWhen(l.start, false) : null, E = l.end ? parseWhen(l.end, true) : null;
+  if (!((S && !S.y) || (E && !E.y))) return [[S ? whenToDate(S) : null, E ? whenToDate(E) : null]];
+  if (S && E && (S.y || E.y)) return [[whenToDate(S, Y), whenToDate(E, Y)]];
+  const out = [];
+  for (const y of [Y - 1, Y, Y + 1]) {
+    if (S && E) { const s = whenToDate(S, y); let e = whenToDate(E, y); if (e < s) e = whenToDate(E, y + 1); out.push([s, e]); }
+    else if (S) out.push([whenToDate(S, y), new Date(y, 11, 31, 23, 59)]);
+    else if (E) out.push([new Date(y, 0, 1), whenToDate(E, y)]);
+  }
+  return out;
 }
 function limitedStatus(f) {
   const l = f.limited; if (!l || (!l.start && !l.end)) return l ? ["good", "Notice only"] : null;
-  const now = new Date(), s = l.start ? new Date(l.start.replace(" ", "T")) : null, e = l.end ? new Date(l.end.replace(" ", "T")) : null;
-  if (s && now < s) return ["warn", "Starts " + s.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })];
-  if (e && now > e) return ["gray", "Ended — hidden in shop"];
-  return ["good", "Limited — live"];
+  const now = new Date(), wins = limitedWindows(l, now.getFullYear());
+  const recurring = (l.start && !/^\d{4}-/.test(l.start)) || (l.end && !/^\d{4}-/.test(l.end));
+  const live = wins.find(([s, e]) => (!s || now >= s) && (!e || now <= e));
+  if (live) return ["good", (recurring ? "Yearly — live" : "Limited — live") + (live[1] ? ", ends " + fmtShort(live[1]) : "")];
+  const next = wins.map(w => w[0]).filter(s => s && s > now).sort((a, b) => a - b)[0];
+  if (next) return ["warn", (recurring ? "Returns " : "Starts ") + fmtShort(next)];
+  return ["gray", "Ended — hidden in shop"];
 }
 function fdValidate(f) {
   const errs = [], warns = [], orig = S.editIdx >= 0 ? S.data.flairs[S.editIdx] : null;
@@ -678,9 +705,9 @@ function fdValidate(f) {
   else if (S.data.flairs.some((x, i) => x.value === f.value && i !== S.editIdx)) errs.push(`Another flair already uses the value "${f.value}".`);
   if (!(f.cost >= 0)) errs.push("Base price must be $0.00 or more.");
   if (f.tariff && !(f.tariff.amount >= 0)) errs.push("Tariff amount must be a number.");
-  if (f.limited?.start && f.limited?.end && f.limited.end <= f.limited.start) errs.push("The end time must be after the start time.");
+  if (f.limited?.start && f.limited?.end && /^\d{4}-/.test(f.limited.start) && f.limited.end <= f.limited.start) errs.push("The end time must be after the start time.");
   const ls = limitedStatus(f);
-  if (ls && f.limited && (f.limited.start || f.limited.end)) warns.push(`Limited-time item — status right now: ${ls[1]}.`);
+  if (ls && f.limited && (f.limited.start || f.limited.end)) warns.push(`${$("#fLRepeat").checked ? "Repeats every year" : "Limited-time item"} — status right now: ${ls[1]}.`);
   if (orig && f.value && orig.value !== f.value) warns.push(`Changing the value from "${orig.value}" means anyone who already bought it will lose it (purchases are stored by value). Also rename the CSS class.`);
   if (f.value && !errs.length) {
     if (!hasClass(S.dark, f.value)) warns.push("chattable.css (dark) has no rule for ." + f.value + " — use the CSS helper below.");

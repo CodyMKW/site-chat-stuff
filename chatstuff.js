@@ -123,19 +123,55 @@ const ANNOUNCE_STYLES = {
 };
 let announcementSignature = null;
 // Limited-time items: a flair can have  limited: { start?, end?, label? }  in shop-data.json
-const parseShopDate = s => new Date(String(s).replace(" ", "T"));
+// Dates are "YYYY-MM-DD HH:mm" (one-off) or "MM-DD HH:mm" with no year, which repeats every year
+// (e.g. start "12-01 00:00", end "12-26 23:59" = shows up every December; windows may wrap New Year).
+function parseWhen(s, isEnd) {
+    const m = String(s).trim().match(/^(?:(\d{4})-)?(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);
+    if (!m) return null;
+    return {
+        y: m[1] ? +m[1] : null, mo: +m[2], d: +m[3],
+        h: m[4] !== undefined ? +m[4] : (isEnd ? 23 : 0),
+        mi: m[5] !== undefined ? +m[5] : (isEnd ? 59 : 0)
+    };
+}
+const whenToDate = (p, year) => new Date(p.y ?? year, p.mo - 1, p.d, p.h, p.mi);
+
+// Every [start, end] window (Date or null = open-ended) worth checking right now
+function limitedWindows(l, now = new Date()) {
+    const S = l.start ? parseWhen(l.start, false) : null;
+    const E = l.end ? parseWhen(l.end, true) : null;
+    const Y = now.getFullYear();
+    const recurring = (S && !S.y) || (E && !E.y);
+    if (!recurring) return [[S ? whenToDate(S) : null, E ? whenToDate(E) : null]];
+    if (S && E && (S.y || E.y)) return [[whenToDate(S, Y), whenToDate(E, Y)]];   // mixed formats: yearless side uses this year
+    const out = [];
+    for (const y of [Y - 1, Y]) {
+        if (S && E) {
+            const s = whenToDate(S, y);
+            let e = whenToDate(E, y);
+            if (e < s) e = whenToDate(E, y + 1);
+            out.push([s, e]);
+        } else if (S) {
+            out.push([whenToDate(S, y), new Date(y, 11, 31, 23, 59)]);
+        } else if (E) {
+            out.push([new Date(y, 0, 1, 0, 0), whenToDate(E, y)]);
+        }
+    }
+    return out;
+}
+function activeWindow(l, now = new Date()) {
+    return limitedWindows(l, now).find(([s, e]) => (!s || now >= s) && (!e || now <= e)) || null;
+}
 function flairAvailable(flair) {
     const l = flair.limited;
-    if (!l) return true;
-    const now = new Date();
-    if (l.start && now < parseShopDate(l.start)) return false;
-    if (l.end && now > parseShopDate(l.end)) return false;
-    return true;
+    if (!l || (!l.start && !l.end)) return true;
+    return !!activeWindow(l);
 }
 function limitedNoticeText(l) {
     let text = l.label || "⏳ Limited time";
-    if (l.end && parseShopDate(l.end) > new Date()) {   // no "ends …" once it has already ended
-        const when = parseShopDate(l.end).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const win = activeWindow(l);
+    if (win && win[1] && win[1] > new Date()) {
+        const when = win[1].toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
         text += ` · ends ${when}`;
     }
     return text;
