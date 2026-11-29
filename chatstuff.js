@@ -106,6 +106,7 @@ const ANNOUNCE_STYLES = {
     success: { bg: "#00C900", fg: "#052b05", icon: "🎉" }
 };
 let announcementSignature = null;
+let applyEquipped = null;   // set by initFlairShop so the Remove Flair link can update the shop UI
 
 function announcementKey(a) {
     let h = 0;
@@ -194,6 +195,11 @@ function buildShopTabs(flairOptions) {
             .flair-tabs .flair-tab:focus-visible { outline: 2px solid var(--tab-accent); outline-offset: 2px; }
             .flair-tabs .flair-tab[aria-selected="true"] { background: var(--tab-accent); border-color: var(--tab-accent); color: var(--tab-accent-fg); }
             .flair-tabs .flair-tab .flair-tab-count { font-weight: normal; font-size: 0.85em; opacity: .75; }
+            .flair-item { cursor: pointer; }
+            .flair-item.equipped label { font-weight: bold; }
+            .flair-status { text-align: center; margin: 4px 0 12px; }
+            .flair-status-line { font-weight: bold; }
+            .flair-status-hint { font-size: 0.8em; opacity: .8; margin-top: 2px; }
             .flair-category[hidden] { display: none; }
             .flair-category > legend { display: none; }
         `;
@@ -366,6 +372,41 @@ setInterval(async () => {
 
     const checkboxes = flairOptions.querySelectorAll("input[type='checkbox']");
 
+    // Which flair is currently equipped (only one at a time; a bundle counts as one flair)
+    let equipped = null;
+    try { equipped = localStorage.getItem("equippedFlair"); } catch {}
+    if (!equipped && typeof chattable?.user?.flair === "string") equipped = chattable.user.flair;
+    if (!equipped || !ownedFlairs.includes(equipped)) equipped = null;
+
+    const status = document.createElement("div");
+    status.className = "flair-status";
+    flairOptions.insertBefore(status, flairOptions.querySelector("fieldset.flair-category"));
+
+    const refreshers = [];
+    const updateEquippedUI = () => {
+        refreshers.forEach(fn => fn());
+        const info = equipped ? flairDataMap[equipped] : null;
+        status.innerHTML = "";
+        const line = document.createElement("div");
+        line.className = "flair-status-line";
+        line.textContent = equipped
+            ? `✓ Equipped: ${info?.displayName || formatFlairName(equipped)}`
+            : "No flair equipped";
+        const hint = document.createElement("div");
+        hint.className = "flair-status-hint";
+        hint.textContent = "Click an item you own to equip it, and click it again to unequip. Only one flair can be active at a time — a bundle is a single flair that mixes several effects together.";
+        status.append(line, hint);
+    };
+    const setEquipped = (value) => {
+        equipped = value;
+        try {
+            if (value) localStorage.setItem("equippedFlair", value);
+            else localStorage.removeItem("equippedFlair");
+        } catch {}
+        updateEquippedUI();
+    };
+    applyEquipped = setEquipped;
+
     checkboxes.forEach(checkbox => {
         const container = checkbox.closest(".flair-item");
         const label = checkbox.parentElement;
@@ -386,48 +427,59 @@ setInterval(async () => {
         }
 
         const costText = label.querySelector(".cost-text");
-        if (costText) {
-            if (ownedFlairs.includes(flair)) {
-                costText.textContent = "Purchased";
-                container.classList.add("purchased");
+
+        const refresh = () => {
+            const owned = ownedFlairs.includes(flair);
+            const active = equipped === flair;
+            container.classList.toggle("purchased", owned);
+            container.classList.toggle("equipped", active);
+            checkbox.checked = active;
+            // browsers restore a checkbox after a cancelled click, so set it again right after
+            setTimeout(() => { checkbox.checked = equipped === flair; }, 0);
+            if (!costText) return;
+            if (active) {
+                costText.textContent = "✓ Equipped — click to unequip";
+            } else if (owned) {
+                costText.textContent = "Owned — click to equip";
             } else if (flairInfo?.tariff) {
                 costText.innerHTML = `<span style="text-decoration:line-through;opacity:0.6">${formatCurrency(originalCost)}</span> → <strong>${formatCurrency(cost)}</strong>`;
             } else {
                 costText.textContent = formatCurrency(cost);
             }
-        }
+        };
+        refreshers.push(refresh);
 
+        // One click handler does everything: buy → equip, equip, or unequip
         container.addEventListener("click", (e) => {
-            if (e.target.tagName === "INPUT") return;
-            if (ownedFlairs.includes(flair)) return;
+            e.preventDefault();
 
-            if (points >= cost) {
+            if (!ownedFlairs.includes(flair)) {
+                if (points < cost) {
+                    showMessage(message2);
+                    return;
+                }
                 const prev = points;
                 points -= cost;
                 ownedFlairs.push(flair);
-                checkbox.checked = true;
-                container.classList.add("purchased");
-                if (costText) costText.textContent = "Purchased";
                 savePoints();
                 saveFlairs();
                 animatePoints(pointsDisplay, prev, points);
+                chattable.setFlair(flair);
+                setEquipped(flair);
+                showMessage(message);
+            } else if (equipped === flair) {
+                chattable.setFlair("none");
+                setEquipped(null);
+                showMessage(document.getElementById("remove-flair-message"));
             } else {
-                showMessage(message2);
+                chattable.setFlair(flair);
+                setEquipped(flair);
+                showMessage(message);
             }
-        });
-
-        checkbox.addEventListener("change", function () {
-            if (!ownedFlairs.includes(this.value)) {
-                this.checked = false;
-                showMessage(message2);
-                return;
-            }
-            checkboxes.forEach(cb => cb.checked = false);
-            this.checked = true;
-            chattable.setFlair(this.value);
-            showMessage(message);
         });
     });
+
+    updateEquippedUI();
 
     redeemButton.addEventListener("click", async () => {
         const promoCode = promoInput.value.trim();
@@ -478,20 +530,17 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("remove-flair").addEventListener("click", (e) => {
         e.preventDefault();
         chattable.setFlair("none");
+        if (applyEquipped) applyEquipped(null);
         showMessage(document.getElementById("remove-flair-message"));
     });
 
     document.getElementById("reset-purchases").addEventListener("click", (e) => {
         e.preventDefault();
         if (!confirm("Are you sure you want to reset all your flair purchases?")) return;
-        localStorage.removeItem("ownedFlairs");
         localStorage.setItem("ownedFlairs", JSON.stringify([]));
-        const flairShop = document.getElementById("flair-shop");
-        flairShop.innerHTML = flairShop.innerHTML;
-        setTimeout(() => {
-            initFlairShop();
-            chattable.setFlair("none");
-        }, 0);
+        localStorage.removeItem("equippedFlair");
+        chattable.setFlair("none");
+        setTimeout(() => location.reload(), 300);
     });
 });
 
