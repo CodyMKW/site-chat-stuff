@@ -235,6 +235,10 @@ function buildShopTabs(flairOptions) {
             .flair-category .flair-item:hover { border-color: currentColor; background: rgba(128,128,128,.12); }
             .flair-category .flair-item label { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: center !important; column-gap: 6px; width: 100%; text-align: center; }
             .flair-category .flair-item .cost-text { display: block !important; flex: 0 0 100% !important; text-align: center !important; font-size: 0.85em; opacity: .85; }
+            .flair-category .flair-item.purchased { opacity: .6; }
+            .flair-category .flair-item .flair-cat { font-size: 0.7em; opacity: .65; margin-top: 2px; }
+            .flair-inventory-empty { grid-column: 1 / -1; text-align: center; opacity: .8; padding: 18px 8px; }
+            .flair-notice { text-align: center; font-weight: bold; margin: 0 0 10px; }
             .flair-category .flair-item.equipped { border-color: currentColor; background: rgba(128,128,128,.18); box-shadow: inset 0 0 0 1px currentColor; }
             .flair-item.equipped label { font-weight: bold; }
             .flair-limited { margin-top: 5px; padding: 1px 9px; border-radius: 999px; background: #fdd835; color: #1a1a1a; font-size: 0.75em; font-weight: bold; }
@@ -270,7 +274,7 @@ function buildShopTabs(flairOptions) {
         btn.className = "flair-tab";
         btn.setAttribute("role", "tab");
         btn.dataset.category = p.dataset.category;
-        btn.textContent = p.dataset.category;
+        btn.textContent = p.dataset.label || p.dataset.category;
         const count = document.createElement("span");
         count.className = "flair-tab-count";
         count.textContent = `(${p.querySelectorAll(".flair-item").length})`;
@@ -352,8 +356,8 @@ setInterval(async () => {
     flairOptions.innerHTML = "";
 
     const categories = {};
-    // Limited-time items are only shown while available (people who already own one keep it)
-    (flairData.flairs || []).filter(f => ownedFlairs.includes(f.value) || flairAvailable(f)).forEach(flair => {
+    // The shop only lists items that are currently available; everything you own lives in the Inventory tab
+    (flairData.flairs || []).filter(f => flairAvailable(f)).forEach(flair => {
         const cat = flair.category || "Other";
         if (!categories[cat]) categories[cat] = [];
         categories[cat].push(flair);
@@ -408,6 +412,13 @@ setInterval(async () => {
         flairOptions.appendChild(fieldset);
     }
 
+    // Inventory tab: everything you've bought, with equip / unequip
+    const inventory = document.createElement("fieldset");
+    inventory.className = "flair-category flair-inventory";
+    inventory.dataset.category = "Inventory";
+    inventory.dataset.label = "🎒 Inventory";
+    flairOptions.appendChild(inventory);
+
     buildShopTabs(flairOptions);
 
     const checkboxes = flairOptions.querySelectorAll("input[type='checkbox']");
@@ -420,11 +431,78 @@ setInterval(async () => {
 
     const status = document.createElement("div");
     status.className = "flair-status";
-    flairOptions.insertBefore(status, flairOptions.querySelector("fieldset.flair-category"));
+    const notice = document.createElement("div");
+    notice.className = "flair-notice";
+    notice.style.display = "none";
+    const firstPanel = flairOptions.querySelector("fieldset.flair-category");
+    flairOptions.insertBefore(status, firstPanel);
+    flairOptions.insertBefore(notice, firstPanel);
+
+    let noticeTimer;
+    const showNotice = (text) => {
+        notice.textContent = text;
+        notice.style.display = "block";
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => { notice.style.display = "none"; }, 3500);
+    };
+
+    const toggleEquip = (flair) => {
+        if (equipped === flair) {
+            chattable.setFlair("none");
+            setEquipped(null);
+            showMessage(document.getElementById("remove-flair-message"));
+        } else {
+            chattable.setFlair(flair);
+            setEquipped(flair);
+            showMessage(message);
+        }
+    };
+
+    const renderInventory = () => {
+        const owned = (flairData.flairs || []).filter(f => ownedFlairs.includes(f.value));
+        owned.sort((a, b) => (b.value === equipped) - (a.value === equipped));   // equipped first
+        inventory.innerHTML = "";
+
+        const legend = document.createElement("legend");
+        legend.textContent = "Inventory";
+        inventory.appendChild(legend);
+
+        if (!owned.length) {
+            const empty = document.createElement("div");
+            empty.className = "flair-inventory-empty";
+            empty.textContent = "Nothing here yet — buy something in the shop and it will show up here.";
+            inventory.appendChild(empty);
+        }
+
+        owned.forEach(flair => {
+            const container = document.createElement("div");
+            container.className = "flair-item" + (flair.value === equipped ? " equipped" : "");
+
+            const label = document.createElement("label");
+            label.appendChild(document.createTextNode(` ${flair.displayName || formatFlairName(flair.value)}`));
+            const state = document.createElement("span");
+            state.className = "cost-text";
+            state.textContent = flair.value === equipped ? "✓ Equipped — click to unequip" : "Click to equip";
+            label.appendChild(state);
+            container.appendChild(label);
+
+            const cat = document.createElement("div");
+            cat.className = "flair-cat";
+            cat.textContent = flair.category || "Other";
+            container.appendChild(cat);
+
+            container.addEventListener("click", () => toggleEquip(flair.value));
+            inventory.appendChild(container);
+        });
+
+        const count = flairOptions.querySelector('.flair-tab[data-category="Inventory"] .flair-tab-count');
+        if (count) count.textContent = `(${owned.length})`;
+    };
 
     const refreshers = [];
     const updateEquippedUI = () => {
         refreshers.forEach(fn => fn());
+        renderInventory();
         const info = equipped ? flairDataMap[equipped] : null;
         status.innerHTML = "";
         const line = document.createElement("div");
@@ -434,7 +512,7 @@ setInterval(async () => {
             : "No flair equipped";
         const hint = document.createElement("div");
         hint.className = "flair-status-hint";
-        hint.textContent = "Click an item you own to equip it, and click it again to unequip. Only one flair can be active at a time — a bundle is a single flair that mixes several effects together.";
+        hint.textContent = "Buy items in the shop tabs, then equip or unequip them from 🎒 Inventory. Only one flair can be active at a time — a bundle is a single flair that mixes several effects together.";
         status.append(line, hint);
     };
     const setEquipped = (value) => {
@@ -468,20 +546,12 @@ setInterval(async () => {
 
         const costText = label.querySelector(".cost-text");
 
+        // The shop always shows the price; items you own are just dimmed
         const refresh = () => {
-            const owned = ownedFlairs.includes(flair);
-            const active = equipped === flair;
-            container.classList.toggle("purchased", owned);
-            container.classList.toggle("equipped", active);
-            checkbox.checked = active;
-            // browsers restore a checkbox after a cancelled click, so set it again right after
-            setTimeout(() => { checkbox.checked = equipped === flair; }, 0);
+            container.classList.toggle("purchased", ownedFlairs.includes(flair));
+            checkbox.checked = false;
             if (!costText) return;
-            if (active) {
-                costText.textContent = "✓ Equipped";
-            } else if (owned) {
-                costText.textContent = "Owned";
-            } else if (flairInfo?.tariff) {
+            if (flairInfo?.tariff) {
                 costText.innerHTML = `<span style="text-decoration:line-through;opacity:0.6">${formatCurrency(originalCost)}</span> → <strong>${formatCurrency(cost)}</strong>`;
             } else {
                 costText.textContent = formatCurrency(cost);
@@ -489,37 +559,31 @@ setInterval(async () => {
         };
         refreshers.push(refresh);
 
-        // One click handler does everything: buy → equip, equip, or unequip
         container.addEventListener("click", (e) => {
             e.preventDefault();
 
-            if (!ownedFlairs.includes(flair)) {
-                if (flairInfo?.limited && !flairAvailable(flairInfo)) {   // window closed while the page was open
-                    container.style.display = "none";
-                    return;
-                }
-                if (points < cost) {
-                    showMessage(message2);
-                    return;
-                }
-                const prev = points;
-                points -= cost;
-                ownedFlairs.push(flair);
-                savePoints();
-                saveFlairs();
-                animatePoints(pointsDisplay, prev, points);
-                chattable.setFlair(flair);
-                setEquipped(flair);
-                showMessage(message);
-            } else if (equipped === flair) {
-                chattable.setFlair("none");
-                setEquipped(null);
-                showMessage(document.getElementById("remove-flair-message"));
-            } else {
-                chattable.setFlair(flair);
-                setEquipped(flair);
-                showMessage(message);
+            if (ownedFlairs.includes(flair)) {
+                showNotice("You already own this — equip it from 🎒 Inventory.");
+                return;
             }
+            if (flairInfo?.limited && !flairAvailable(flairInfo)) {   // window closed while the page was open
+                container.style.display = "none";
+                return;
+            }
+            if (points < cost) {
+                showMessage(message2);
+                return;
+            }
+            const prev = points;
+            points -= cost;
+            ownedFlairs.push(flair);
+            savePoints();
+            saveFlairs();
+            animatePoints(pointsDisplay, prev, points);
+            chattable.setFlair(flair);
+            setEquipped(flair);
+            showMessage(message);
+            showNotice(`Bought and equipped ${flairInfo?.displayName || formatFlairName(flair)}! Manage it in 🎒 Inventory.`);
         });
     });
 
