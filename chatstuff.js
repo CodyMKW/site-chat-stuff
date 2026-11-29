@@ -122,6 +122,25 @@ const ANNOUNCE_STYLES = {
     success: { bg: "#00C900", fg: "#052b05", icon: "🎉" }
 };
 let announcementSignature = null;
+// Limited-time items: a flair can have  limited: { start?, end?, label? }  in shop-data.json
+const parseShopDate = s => new Date(String(s).replace(" ", "T"));
+function flairAvailable(flair) {
+    const l = flair.limited;
+    if (!l) return true;
+    const now = new Date();
+    if (l.start && now < parseShopDate(l.start)) return false;
+    if (l.end && now > parseShopDate(l.end)) return false;
+    return true;
+}
+function limitedNoticeText(l) {
+    let text = l.label || "⏳ Limited time";
+    if (l.end && parseShopDate(l.end) > new Date()) {   // no "ends …" once it has already ended
+        const when = parseShopDate(l.end).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        text += ` · ends ${when}`;
+    }
+    return text;
+}
+
 let applyEquipped = null;   // set by initFlairShop so the Remove Flair link can update the shop UI
 
 function announcementKey(a) {
@@ -218,6 +237,7 @@ function buildShopTabs(flairOptions) {
             .flair-category .flair-item .cost-text { display: block !important; flex: 0 0 100% !important; text-align: center !important; font-size: 0.85em; opacity: .85; }
             .flair-category .flair-item.equipped { border-color: currentColor; background: rgba(128,128,128,.18); box-shadow: inset 0 0 0 1px currentColor; }
             .flair-item.equipped label { font-weight: bold; }
+            .flair-limited { margin-top: 5px; padding: 1px 9px; border-radius: 999px; background: #fdd835; color: #1a1a1a; font-size: 0.75em; font-weight: bold; }
             .flair-status { text-align: center; margin: 4px 0 12px; }
             .flair-status-line { font-weight: bold; }
             .flair-status-hint { font-size: 0.8em; opacity: .8; margin-top: 2px; }
@@ -332,7 +352,8 @@ setInterval(async () => {
     flairOptions.innerHTML = "";
 
     const categories = {};
-    (flairData.flairs || []).forEach(flair => {
+    // Limited-time items are only shown while available (people who already own one keep it)
+    (flairData.flairs || []).filter(f => ownedFlairs.includes(f.value) || flairAvailable(f)).forEach(flair => {
         const cat = flair.category || "Other";
         if (!categories[cat]) categories[cat] = [];
         categories[cat].push(flair);
@@ -371,6 +392,14 @@ setInterval(async () => {
             }
 
             container.appendChild(label);
+
+            if (flair.limited && (flair.limited.label || flair.limited.start || flair.limited.end)) {
+                const note = document.createElement("div");
+                note.className = "flair-limited";
+                note.textContent = limitedNoticeText(flair.limited);
+                container.appendChild(note);
+            }
+
             fieldset.appendChild(container);
         });
 
@@ -465,6 +494,10 @@ setInterval(async () => {
             e.preventDefault();
 
             if (!ownedFlairs.includes(flair)) {
+                if (flairInfo?.limited && !flairAvailable(flairInfo)) {   // window closed while the page was open
+                    container.style.display = "none";
+                    return;
+                }
                 if (points < cost) {
                     showMessage(message2);
                     return;

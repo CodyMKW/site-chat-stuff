@@ -265,6 +265,11 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:30px 0 50px
     </div>
     <label class="field" id="fTTipWrap">Tariff tooltip<input id="fTTip" placeholder="Leave empty to use the default Princess Peach message"></label>
     <div class="final" id="fFinal"></div>
+    <div class="row">
+      <label class="field">Limited time: available from (optional)<input id="fLFrom" type="datetime-local"></label>
+      <label class="field">Available until (optional)<input id="fLTo" type="datetime-local"></label>
+    </div>
+    <label class="field">Shop notice (optional)<input id="fLLabel" placeholder="⏳ Limited time"><small>Shown as a yellow tag on the item in the shop, with the end time added automatically. Leave both dates empty for a permanent item that just has a notice (e.g. "🆕 New!"). Outside its dates an item is hidden from the shop, but people who already bought it keep it.</small></label>
     <div id="fMsgs" style="display:flex;flex-direction:column;gap:8px"></div>
 
     <details id="cssBuilder">
@@ -572,6 +577,7 @@ function renderShop() {
             <label class="money" title="Base price"><span>$</span><input type="number" min="0" step="0.01" value="${dollars(f.cost)}" data-act="price" aria-label="Base price for ${esc(f.displayName || f.value)}"></label>
             <span class="final">${t ? `<span class="tariff" title="${esc(t.tooltip || "")}">${t.type === "percent" ? "+" + esc(t.amount) + "%" : "+" + money(t.amount)} tariff</span> → <b>${money(fin)}</b>` : `shop price <b>${money(fin)}</b>`}</span>
           </div>
+          ${f.limited ? (ls => ls ? `<div><span class="chip ${ls[0]}" title="Limited-time availability">⏳ ${esc(ls[1])}</span></div>` : "")(limitedStatus(f)) : ""}
           ${missing ? `<div><span class="chip warn" title="No .${esc(f.value)} rule in ${!hasClass(S.dark, f.value) ? "chattable.css" : "chattablelight.css"}">⚠ missing CSS</span></div>` : ""}
           <div class="actions">
             <button class="btn sm primary" data-act="edit">Edit</button>
@@ -637,6 +643,8 @@ function openFlair(i) {
   $("#fTType").value = t.type || "";
   $("#fTAmt").value = t.type === "flat" ? dollars(t.amount) : (t.amount ?? "");
   $("#fTTip").value = t.tooltip || "";
+  const lim = f.limited || {};
+  $("#fLFrom").value = toLocal(lim.start); $("#fLTo").value = toLocal(lim.end); $("#fLLabel").value = lim.label || "";
   $("#cssBuilder").open = i < 0;
   CUR.snap = { dark: S.dark, light: S.light }; fdSaved = false;
   $("#curCss").classList.toggle("hidden", i < 0);
@@ -652,7 +660,16 @@ function readFlairForm() {
     f.tariff = { type: tt, amount: tt === "flat" ? Math.round(raw * 100) : raw };
     if ($("#fTTip").value.trim()) f.tariff.tooltip = $("#fTTip").value.trim();
   }
+  const lf = $("#fLFrom").value, lt = $("#fLTo").value, ll = $("#fLLabel").value.trim();
+  if (lf || lt || ll) { f.limited = {}; if (lf) f.limited.start = fromLocal(lf); if (lt) f.limited.end = fromLocal(lt); if (ll) f.limited.label = ll; }
   return f;
+}
+function limitedStatus(f) {
+  const l = f.limited; if (!l || (!l.start && !l.end)) return l ? ["good", "Notice only"] : null;
+  const now = new Date(), s = l.start ? new Date(l.start.replace(" ", "T")) : null, e = l.end ? new Date(l.end.replace(" ", "T")) : null;
+  if (s && now < s) return ["warn", "Starts " + s.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })];
+  if (e && now > e) return ["gray", "Ended — hidden in shop"];
+  return ["good", "Limited — live"];
 }
 function fdValidate(f) {
   const errs = [], warns = [], orig = S.editIdx >= 0 ? S.data.flairs[S.editIdx] : null;
@@ -661,6 +678,9 @@ function fdValidate(f) {
   else if (S.data.flairs.some((x, i) => x.value === f.value && i !== S.editIdx)) errs.push(`Another flair already uses the value "${f.value}".`);
   if (!(f.cost >= 0)) errs.push("Base price must be $0.00 or more.");
   if (f.tariff && !(f.tariff.amount >= 0)) errs.push("Tariff amount must be a number.");
+  if (f.limited?.start && f.limited?.end && f.limited.end <= f.limited.start) errs.push("The end time must be after the start time.");
+  const ls = limitedStatus(f);
+  if (ls && f.limited && (f.limited.start || f.limited.end)) warns.push(`Limited-time item — status right now: ${ls[1]}.`);
   if (orig && f.value && orig.value !== f.value) warns.push(`Changing the value from "${orig.value}" means anyone who already bought it will lose it (purchases are stored by value). Also rename the CSS class.`);
   if (f.value && !errs.length) {
     if (!hasClass(S.dark, f.value)) warns.push("chattable.css (dark) has no rule for ." + f.value + " — use the CSS helper below.");
@@ -685,13 +705,13 @@ $("#flairForm").addEventListener("submit", e => {
   e.preventDefault();
   const f = readFlairForm(), { errs } = fdValidate(f);
   if (errs.length) return;
-  if (S.editIdx >= 0) S.data.flairs[S.editIdx] = { ...S.data.flairs[S.editIdx], ...f, ...(f.tariff ? {} : { tariff: undefined }) };
+  if (S.editIdx >= 0) S.data.flairs[S.editIdx] = { ...S.data.flairs[S.editIdx], ...f, ...(f.tariff ? {} : { tariff: undefined }), ...(f.limited ? {} : { limited: undefined }) };
   else {
     // new flairs go at the end of their category (or the end of the list for a new category)
     let at = -1; S.data.flairs.forEach((x, i) => { if ((x.category || "Other") === f.category) at = i; });
     S.data.flairs.splice(at >= 0 ? at + 1 : S.data.flairs.length, 0, f);
   }
-  S.data.flairs.forEach(x => { if (x.tariff === undefined) delete x.tariff; });
+  S.data.flairs.forEach(x => { if (x.tariff === undefined) delete x.tariff; if (x.limited === undefined) delete x.limited; });
   fdSaved = true; fd.close(); touch(); fillCatSelect(); renderShop(); renderStatus(); toast("Flair saved.");
 });
 fd.addEventListener("close", () => {            // Cancel / Esc / ✕ discards CSS edits made while the editor was open
