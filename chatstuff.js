@@ -198,7 +198,8 @@ function buildShopTabs(flairOptions) {
             .flair-category:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; padding: 10px; }
             .flair-category .flair-item { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; margin: 0; padding: 8px 10px; border: 1px solid rgba(128,128,128,.4); border-radius: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
             .flair-category .flair-item:hover { border-color: currentColor; background: rgba(128,128,128,.12); }
-            .flair-category .flair-item .cost-text { display: block; font-size: 0.85em; opacity: .85; }
+            .flair-category .flair-item label { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: center !important; column-gap: 6px; width: 100%; text-align: center; }
+            .flair-category .flair-item .cost-text { display: block !important; flex: 0 0 100% !important; text-align: center !important; font-size: 0.85em; opacity: .85; }
             .flair-category .flair-item.equipped { border-color: currentColor; background: rgba(128,128,128,.18); box-shadow: inset 0 0 0 1px currentColor; }
             .flair-item.equipped label { font-weight: bold; }
             .flair-status { text-align: center; margin: 4px 0 12px; }
