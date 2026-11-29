@@ -100,7 +100,7 @@ async function getEventBonus(data) {
 
     if (eventActive && players.length) {
         if (eventMsg) eventMsg.style.display = "block";
-        if (eventText) eventText.textContent = `🔥 ${eventName}! Earn ${formatCurrency(totalPoints)}/3 min + 🎮 ${playText}! Bonus +${formatCurrency(presenceBonus)}/3 min! 🔥`;
+        if (eventText) eventText.textContent = `🔥 ${eventName}! Earn ${formatCurrency(totalPoints)}/3 min + 🎮 ${playText}! Bonus +${formatCurrency(presenceBonus)}/3 min! Total: ${formatCurrency(totalPoints + presenceBonus)}/3 min 🔥`;
         return totalPoints + presenceBonus;
     } else if (eventActive) {
         if (eventMsg) eventMsg.style.display = "block";
