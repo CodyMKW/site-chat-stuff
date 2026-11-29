@@ -195,7 +195,11 @@ function buildShopTabs(flairOptions) {
             .flair-tabs .flair-tab:focus-visible { outline: 2px solid var(--tab-accent); outline-offset: 2px; }
             .flair-tabs .flair-tab[aria-selected="true"] { background: var(--tab-accent); border-color: var(--tab-accent); color: var(--tab-accent-fg); }
             .flair-tabs .flair-tab .flair-tab-count { font-weight: normal; font-size: 0.85em; opacity: .75; }
-            .flair-item { cursor: pointer; }
+            .flair-category:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; padding: 10px; }
+            .flair-category .flair-item { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; margin: 0; padding: 8px 10px; border: 1px solid rgba(128,128,128,.4); border-radius: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
+            .flair-category .flair-item:hover { border-color: currentColor; background: rgba(128,128,128,.12); }
+            .flair-category .flair-item .cost-text { display: block; font-size: 0.85em; opacity: .85; }
+            .flair-category .flair-item.equipped { border-color: currentColor; background: rgba(128,128,128,.18); box-shadow: inset 0 0 0 1px currentColor; }
             .flair-item.equipped label { font-weight: bold; }
             .flair-status { text-align: center; margin: 4px 0 12px; }
             .flair-status-line { font-weight: bold; }
@@ -348,9 +352,8 @@ setInterval(async () => {
             costSpan.className = "cost-text";
 
             label.appendChild(input);
-            label.appendChild(document.createTextNode(` ${flair.displayName || formatFlairName(flair.value)} (`));
+            label.appendChild(document.createTextNode(` ${flair.displayName || formatFlairName(flair.value)}`));
             label.appendChild(costSpan);
-            label.appendChild(document.createTextNode(")"));
 
             if (flair.description) {
                 const desc = document.createElement("div");
@@ -438,9 +441,9 @@ setInterval(async () => {
             setTimeout(() => { checkbox.checked = equipped === flair; }, 0);
             if (!costText) return;
             if (active) {
-                costText.textContent = "✓ Equipped — click to unequip";
+                costText.textContent = "✓ Equipped";
             } else if (owned) {
-                costText.textContent = "Owned — click to equip";
+                costText.textContent = "Owned";
             } else if (flairInfo?.tariff) {
                 costText.innerHTML = `<span style="text-decoration:line-through;opacity:0.6">${formatCurrency(originalCost)}</span> → <strong>${formatCurrency(cost)}</strong>`;
             } else {
