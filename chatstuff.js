@@ -90,7 +90,10 @@ async function getEventBonus(data) {
     // Presence bonuses stack: one for Cody and one for Joseph, each when online and playing a game
     const players = await getPlayingFriends(data);
     const presenceBonus = players.reduce((sum, p) => sum + p.bonus, 0);
-    const playText = players.map(p => `${p.who} is playing ${p.game}`).join(" and ");
+    // Same game? "Cody and Joseph are both playing X" instead of repeating the title
+    const playText = (players.length > 1 && players.every(p => p.game === players[0].game))
+        ? `${players.map(p => p.who).join(" and ")} are both playing ${players[0].game}`
+        : players.map(p => `${p.who} is playing ${p.game}`).join(" and ");
 
     const eventMsg = document.getElementById("event-message");
     const eventText = document.getElementById("event-text");
