@@ -187,12 +187,12 @@ function buildShopTabs(flairOptions) {
         const style = document.createElement("style");
         style.id = "flair-tabs-style";
         style.textContent = `
-            .flair-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 14px; --tab-fg: #e6e6e6; --tab-border: #6b6b6b; --tab-hover: rgba(255,255,255,.1); }
-            .flair-tabs[data-theme="light"] { --tab-fg: #222; --tab-border: #9a9a9a; --tab-hover: rgba(0,0,0,.07); }
+            .flair-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 14px; --tab-fg: #e6e6e6; --tab-border: #6b6b6b; --tab-hover: rgba(255,255,255,.1); --tab-accent: #00C900; --tab-accent-fg: #052b05; }
+            .flair-tabs[data-theme="light"] { --tab-fg: #222; --tab-border: #9a9a9a; --tab-hover: rgba(0,0,0,.07); --tab-accent: #0078d4; --tab-accent-fg: #fff; }
             .flair-tabs .flair-tab { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; white-space: nowrap; line-height: 1.2; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--tab-border); background: transparent; color: var(--tab-fg); font-weight: bold; font-size: 0.95em; cursor: pointer; }
             .flair-tabs .flair-tab:hover { background: var(--tab-hover); }
-            .flair-tabs .flair-tab:focus-visible { outline: 2px solid #00C900; outline-offset: 2px; }
-            .flair-tabs .flair-tab[aria-selected="true"] { background: #00C900; border-color: #00C900; color: #052b05; }
+            .flair-tabs .flair-tab:focus-visible { outline: 2px solid var(--tab-accent); outline-offset: 2px; }
+            .flair-tabs .flair-tab[aria-selected="true"] { background: var(--tab-accent); border-color: var(--tab-accent); color: var(--tab-accent-fg); }
             .flair-tabs .flair-tab .flair-tab-count { font-weight: normal; font-size: 0.85em; opacity: .75; }
             .flair-category[hidden] { display: none; }
             .flair-category > legend { display: none; }
